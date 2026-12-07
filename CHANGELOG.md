@@ -7,6 +7,44 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Die App sagt selbst Bescheid, wenn es eine neue Version gibt.** Wer
+  Neurohelp als APK von GitHub hat, wählt unter Einstellungen → Updates:
+  automatisch, nur Bescheid sagen oder aus. Automatisch heißt: Die neue
+  Version wird im WLAN geladen und eingespielt, auch wenn die App zu ist.
+  Vorher prüft die App, ob die Datei wirklich die veröffentlichte ist. Auf
+  dem iPhone gibt es einen ruhigen Hinweis mit Knopf zum App Store
+- **Beim Telefonieren schwebt die Notizkarte jetzt über dem Anruf**
+  (Android). Ziel, Stichpunkte und ein Feld für Notizen bleiben sichtbar,
+  während du telefonierst. Die Karte lässt sich verschieben, einklappen und
+  schließen, abgehakte Punkte werden durchgestrichen. Was du dort notierst,
+  steht danach im Anruf. Wer das nicht mag, wählt beim ersten Anruf den
+  geteilten Bildschirm
+- **Aufgaben aus anderen Apps** (Android). Für jede App einzeln einstellbar:
+  aus, als Vorschlag oder immer als Aufgabe. So wird zum Beispiel jede neue
+  Mail oder jede WhatsApp-Nachricht zur Aufgabe, ohne Abtippen. Alles bleibt
+  auf dem Gerät
+- **Abgeschlossene Vorgänge lassen sich aus dem Verlauf wieder aufnehmen.**
+  Ein Knopf öffnet sie neu und springt direkt an die richtige Stelle
+
+### Fixed
+
+- **Mails kommen ohne Pluszeichen an.** Betreff und Text wurden mit „+"
+  statt Leerzeichen an die Mail-App übergeben
+- **Eine fertig zerlegte Aufgabe aus dem Verlauf führt nicht mehr ins
+  Leere**, sondern zurück zum Zerlegen
+- **Nach mehreren falschen PINs gibt es eine kurze Pause** statt endloser
+  Versuche – ohne Vorwurf, nach einer halben Minute geht es weiter
+- **Ein KI-Schlüssel geht nicht mehr unverschlüsselt ins Internet.** Eigene
+  Server ohne https:// funktionieren mit Schlüssel nur noch im Heimnetz
+
+### Changed
+
+- **Jeder Merge nach `main` wird automatisch ein Release** – Version nach
+  Semantic Versioning aus den Commits, Changelog, GitHub-Release, Play
+  (intern) und App Store ohne Handgriff
+
 ## [0.2.1] - 2026-11-21
 
 ### Fixed

@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/config/app_version.dart';
+import '../../core/links/mailto.dart';
 import '../../core/logging/app_logger.dart';
 import '../../features/help/domain/about_info.dart';
 
@@ -100,14 +101,7 @@ class SupportContact extends StatelessWidget {
       'Version: ${AppVersion.label}',
     ].join('\n');
 
-    return _open(
-      context,
-      Uri(
-        scheme: 'mailto',
-        path: email,
-        queryParameters: {'subject': subject, 'body': body},
-      ),
-    );
+    return _open(context, mailtoUri(to: email, subject: subject, body: body));
   }
 
   static Future<void> _open(BuildContext context, Uri uri) async {

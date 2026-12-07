@@ -1,4 +1,5 @@
 import '../ai/ai_client.dart';
+import '../update/update_mode.dart';
 import '../companion/companion_style.dart';
 
 /// Wie die App beim Start entsperrt wird (Konzept, Abschnitt 13).
@@ -57,6 +58,7 @@ class AppSettings {
     this.autoBackup = true,
     this.lastBackupAt,
     this.restoreOffered = false,
+    this.updateMode = UpdateMode.auto,
   });
 
   /// Ob das Onboarding vollständig durchlaufen wurde.
@@ -101,6 +103,13 @@ class AppSettings {
   /// wurde. Die Frage kommt genau einmal.
   final bool restoreOffered;
 
+  /// Wie neue Versionen ankommen – nur in der Android-APK von GitHub
+  /// wählbar (docs/UPDATES.md).
+  ///
+  /// Standard ist „automatisch": Der geführte Weg ist der, bei dem man
+  /// nichts entscheiden muss (Konzept, Abschnitt 4 – DAU-Prinzip).
+  final UpdateMode updateMode;
+
   /// Ob die App beim Start gesperrt ist.
   bool get isLocked => lockMethod != LockMethod.none;
 
@@ -119,6 +128,7 @@ class AppSettings {
     bool? autoBackup,
     DateTime? lastBackupAt,
     bool? restoreOffered,
+    UpdateMode? updateMode,
   }) {
     return AppSettings(
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
@@ -132,6 +142,7 @@ class AppSettings {
       autoBackup: autoBackup ?? this.autoBackup,
       lastBackupAt: lastBackupAt ?? this.lastBackupAt,
       restoreOffered: restoreOffered ?? this.restoreOffered,
+      updateMode: updateMode ?? this.updateMode,
     );
   }
 
@@ -148,7 +159,8 @@ class AppSettings {
       other.settingsMode == settingsMode &&
       other.autoBackup == autoBackup &&
       other.lastBackupAt == lastBackupAt &&
-      other.restoreOffered == restoreOffered;
+      other.restoreOffered == restoreOffered &&
+      other.updateMode == updateMode;
 
   @override
   int get hashCode => Object.hash(
@@ -163,5 +175,6 @@ class AppSettings {
     autoBackup,
     lastBackupAt,
     restoreOffered,
+    updateMode,
   );
 }

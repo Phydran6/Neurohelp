@@ -1,7 +1,10 @@
 name: Release
 
-# Auslöser: Tag im Format v1.2.3 pushen.
-#   git tag v0.1.0 && git push origin v0.1.0
+# Auslöser:
+#   - automatisch: auto-release.yml startet diesen Ablauf nach jedem Merge
+#     nach main, der etwas an der App ändert (siehe docs/RELEASE.md)
+#   - von Hand: Tag im Format v1.2.3 pushen
+#       git tag v0.1.0 && git push origin v0.1.0
 #
 # Ergebnis: signiertes AAB + APK, iOS-IPA (falls Secrets gesetzt),
 # GitHub-Release mit den Changelog-Notizen zur Version.
@@ -126,9 +129,12 @@ jobs:
             --dart-define=APP_VERSION="${{ needs.prepare.outputs.version }}" \
             --dart-define=APP_BUILD_NUMBER="${{ needs.prepare.outputs.build_number }}"
 
+      # Die APK fuer GitHub darf sich selbst aktualisieren, das AAB fuer
+      # Play nicht (siehe android/app/build.gradle.kts, docs/UPDATES.md).
       - name: APK bauen
         env:
           OPENROUTER_SHARED_KEY: ${{ secrets.OPENROUTER_SHARED_KEY }}
+          NEUROHELP_SELF_UPDATE: "true"
         run: |
           flutter build apk --release \
             --build-name="${{ needs.prepare.outputs.version }}" \
@@ -148,6 +154,12 @@ jobs:
              "release/Neurohelp-${v}-android.apk"
           cp build/app/outputs/bundle/release/app-release.aab \
              "release/Neurohelp-${v}-android-playstore.aab"
+          # Dieselbe APK noch einmal unter festem Namen. So zeigt
+          # .../releases/latest/download/Neurohelp-android.apk immer auf die
+          # neueste Version – fuer die README und fuer alle, die einen Link
+          # weitergeben wollen, der nicht veraltet.
+          cp build/app/outputs/flutter-apk/app-release.apk \
+             "release/Neurohelp-android.apk"
           ls -lh release
 
       - uses: actions/upload-artifact@v7
@@ -282,7 +294,13 @@ jobs:
           name: Neurohelp v${{ needs.prepare.outputs.version }}
           body_path: artifacts/release-notes/RELEASE_NOTES.md
           draft: false
-          prerelease: ${{ startsWith(needs.prepare.outputs.version, '0.') }}
+          # Nur ein Vorabzusatz (0.3.0-beta.1) macht ein Release zur
+          # Vorabversion. Bis 0.2.1 galt jede 0.x als Vorabversion – damit
+          # uebersprang GitHub sie unter /releases/latest, und die App fand
+          # ueber diesen Weg nie ein Update. Seit die App oeffentlich im
+          # App Store steht, ist eine 0.x eine ganz normale Version.
+          prerelease: ${{ contains(needs.prepare.outputs.version, '-') }}
+          make_latest: ${{ !contains(needs.prepare.outputs.version, '-') }}
           files: |
             artifacts/android-release/*.apk
             artifacts/android-release/*.aab

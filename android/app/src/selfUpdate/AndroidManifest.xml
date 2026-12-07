@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Nur in der APK fuer GitHub (NEUROHELP_SELF_UPDATE=true, siehe
+    app/build.gradle.kts). Das AAB fuer Google Play kommt ohne diese
+    Berechtigungen aus - Play erlaubt kein Selbst-Update an Play vorbei.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Die neue Version installieren. Der User erlaubt das einmal unter
+         "Unbekannte Apps installieren". -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- Ab Android 12: Updates der eigenen App ohne Rueckfrage einspielen,
+         wenn der User "automatisch" gewaehlt hat. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
+    <!-- Im Automatik-Modus laedt der Download-Manager ohne eigene
+         Benachrichtigung - es gibt danach genau eine: "aktualisiert". -->
+    <uses-permission android:name="android.permission.DOWNLOAD_WITHOUT_NOTIFICATION"/>
+</manifest>

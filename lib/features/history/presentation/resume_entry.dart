@@ -45,13 +45,31 @@ abstract final class ResumeEntry {
   ///
   /// Liefert `null`, wenn es geklappt hat, sonst den Grund. Der Aufrufer
   /// zeigt ihn an – kein stummer Knopf.
+  ///
+  /// Mit [reopen] wird ein schon abgeschlossener Vorgang erst wieder
+  /// aufgemacht und dann geöffnet – der Weg für „das war doch noch nicht
+  /// fertig". Ohne bleibt ein abgeschlossener Vorgang zu.
   static Future<ResumeBlock?> open(
     BuildContext context,
-    HistoryEntry entry,
-  ) async {
-    if (!entry.isOpen) return ResumeBlock.alreadyDone;
-
+    HistoryEntry entry, {
+    bool reopen = false,
+  }) async {
     final services = AppScope.of(context);
+
+    if (!entry.isOpen) {
+      if (!reopen) return ResumeBlock.alreadyDone;
+      // Erst prüfen, ob es überhaupt einen Ablauf gibt. Sonst stünde ein
+      // wieder geöffneter Vorgang da, in den man trotzdem nicht hineinkommt.
+      if (await _routeFor(services, entry) == null) {
+        return ResumeBlock.nothingToOpen;
+      }
+      entry = await services.history.updateStatus(
+        entry.id,
+        HistoryStatus.open,
+        note: 'Wieder aufgenommen.',
+      );
+    }
+
     final route = await _routeFor(services, entry);
     if (route == null) return ResumeBlock.nothingToOpen;
     if (!context.mounted) return null;
@@ -76,7 +94,12 @@ abstract final class ResumeEntry {
         // Eine Aufgabe ohne Schritte ist beim Anlegen abgebrochen worden.
         // Dann gehört sie ans Zerlegen, nicht in den Fokus – der hätte
         // nichts zu zeigen.
-        if (tree.isEmpty) {
+        //
+        // Dasselbe gilt für eine wieder geöffnete Aufgabe, deren Schritte
+        // alle abgehakt sind: Wer sie wieder aufmacht, will etwas ergänzen.
+        // Der Fokus-Modus meldete dort „alles erledigt" für eine Aufgabe,
+        // die gerade eben ausdrücklich als nicht erledigt markiert wurde.
+        if (tree.isEmpty || await services.tasks.nextStep(entry.id) == null) {
           return MaterialPageRoute<void>(
             builder: (_) =>
                 TaskStepsPage(entryId: entry.id, initialTitle: entry.title),
@@ -126,6 +149,13 @@ abstract final class ResumeEntry {
   };
 
   /// Was auf dem Knopf steht – je Feature das Verb des Ablaufs.
+  static String reopenLabelFor(HistoryFeature feature) => switch (feature) {
+    HistoryFeature.task => 'Aufgabe wieder aufnehmen',
+    HistoryFeature.message => 'Nachricht wieder aufnehmen',
+    HistoryFeature.call => 'Anruf wieder aufnehmen',
+    HistoryFeature.appointment => 'Termin wieder aufnehmen',
+  };
+
   static String labelFor(HistoryFeature feature) => switch (feature) {
     HistoryFeature.task => 'Weiter an der Aufgabe',
     HistoryFeature.message => 'Weiter an der Nachricht',

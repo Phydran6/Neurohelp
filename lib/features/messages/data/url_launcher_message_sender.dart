@@ -1,5 +1,6 @@
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/links/mailto.dart';
 import '../../../core/logging/app_logger.dart';
 import '../domain/message_draft.dart';
 import '../domain/message_sender.dart';
@@ -33,13 +34,12 @@ class UrlLauncherMessageSender implements MessageSender {
     switch (draft.channel) {
       case MessageChannel.email:
       case MessageChannel.free:
-        return Uri(
-          scheme: 'mailto',
-          path: recipient,
-          queryParameters: {
-            'subject': draft.subject,
-            'body': draft.fullText(senderName: senderName),
-          },
+        // Nicht über `Uri(queryParameters:)`: Das macht aus jedem
+        // Leerzeichen ein `+`, und genau so stand es dann in der Mail.
+        return mailtoUri(
+          to: recipient,
+          subject: draft.subject,
+          body: draft.fullText(senderName: senderName),
         );
 
       case MessageChannel.webForm:

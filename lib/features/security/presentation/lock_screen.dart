@@ -32,6 +32,22 @@ class _LockScreenState extends State<LockScreen> {
   /// Versprechen und der Knopf bleibt weg.
   bool _hasRecovery = false;
 
+  /// Fehlversuche seit dem Öffnen dieses Bildschirms.
+  int _failures = 0;
+
+  /// Bis wann nach vielen Fehlversuchen eine kurze Pause gilt.
+  ///
+  /// Keine Strafe und kein Countdown-Druck: Die Pause bremst nur ein
+  /// maschinelles Durchprobieren. Sie hängt an der Uhrzeit statt an einem
+  /// Timer, damit nichts im Hintergrund weiterläuft.
+  DateTime? _pausedUntil;
+
+  /// Verhindert doppeltes Prüfen, solange die Ableitung noch rechnet.
+  bool _checking = false;
+
+  static const _attemptsBeforePause = 5;
+  static const _pause = Duration(seconds: 30);
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -70,20 +86,44 @@ class _LockScreenState extends State<LockScreen> {
   }
 
   Future<void> _submit() async {
+    if (_checking) return;
+
+    final pausedUntil = _pausedUntil;
+    if (pausedUntil != null && DateTime.now().isBefore(pausedUntil)) {
+      setState(
+        () => _error =
+            'Kurz durchatmen – in ein paar Sekunden geht es weiter. '
+            'Danach kannst du es in Ruhe nochmal versuchen.',
+      );
+      return;
+    }
+
     final lock = AppScope.of(context).lock;
     final input = _pin.text.trim();
 
-    final result = _recovery
-        ? await lock.unlockWithRecoveryCode(input)
-        : await lock.unlockWithPin(input);
+    _checking = true;
+    final UnlockResult result;
+    try {
+      result = _recovery
+          ? await lock.unlockWithRecoveryCode(input)
+          : await lock.unlockWithPin(input);
+    } finally {
+      _checking = false;
+    }
     if (!mounted) return;
 
     switch (result) {
       case UnlockResult.success:
         widget.onUnlocked();
       case UnlockResult.failed:
+        _failures++;
+        final pause = _failures % _attemptsBeforePause == 0;
+        if (pause) _pausedUntil = DateTime.now().add(_pause);
         setState(() {
-          _error = _recovery
+          _error = pause
+              ? 'Das hat jetzt ein paar Mal nicht gepasst. Gönn dir eine '
+                    'halbe Minute Pause, dann geht es weiter.'
+              : _recovery
               ? 'Dieser Code passt nicht – oder er ist schon verbraucht.'
               : 'Das war nicht die richtige PIN.';
           _pin.clear();

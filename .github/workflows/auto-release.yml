@@ -1,0 +1,159 @@
+name: Auto-Release
+
+# Jeder Merge nach `main`, der etwas an der App ändert, wird von selbst zu
+# einem Release. Kein Tag von Hand, keine Versionsnummer von Hand.
+#
+#   1. CI läuft auf main durch (ci.yml)
+#   2. Hier: Commits seit dem letzten Tag lesen und die Version bestimmen
+#        feat:            -> 0.X.0  (neues Feature)
+#        fix:/perf:/deps  -> 0.0.X  (Fehlerbehebung)
+#        feat!:/BREAKING  -> vor 1.0: 0.X.0, danach X.0.0
+#        docs:/ci:/test:  -> kein Release
+#   3. pubspec.yaml, CHANGELOG.md ([Unreleased] -> [X.Y.Z]), README und die
+#      Store-Texte nachziehen, committen, taggen
+#   4. release.yml starten -> GitHub-Release mit APK
+#   5. deploy.yml folgt von selbst -> Play intern + App Store
+#
+# Abschalten: Repository-Variable AUTO_RELEASE=false. Dann bleibt der alte
+# Weg – Tag von Hand pushen – unverändert bestehen.
+#
+# Die Regeln im Detail: docs/RELEASE.md, Abschnitt „Automatisches Release".
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Sprung erzwingen (leer = aus den Commits ablesen)"
+        required: false
+        default: ""
+        type: choice
+        options: ["", patch, minor, major]
+
+# Nie zwei Releases gleichzeitig: Sie würden dieselbe Versionsnummer
+# ausrechnen. Ein wartender Lauf wird auch nicht abgebrochen – er sieht danach
+# den neuen Tag und rechnet richtig weiter.
+concurrency:
+  group: auto-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  # Für `gh workflow run release.yml`.
+  actions: write
+
+env:
+  # Gleich halten mit ci.yml.
+  FLUTTER_VERSION: "3.44.9"
+
+jobs:
+  release:
+    name: Version bestimmen & taggen
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: >-
+      vars.AUTO_RELEASE != 'false' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          # Ganze Historie samt Tags – sonst findet sich der letzte Tag nicht,
+          # und jedes Release zählt von vorn.
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Noch der neueste Stand?
+        id: fresh
+        env:
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # Ist main inzwischen weitergelaufen, kommt für den neueren Stand
+          # ein eigener CI-Lauf und danach ein eigenes Release. Das deckt
+          # diese Änderungen mit ab. Hier jetzt zu taggen hieße, einen Stand
+          # zu veröffentlichen, dessen Tests noch nicht gelaufen sind.
+          head=$(git rev-parse HEAD)
+          if [ -n "$TESTED_SHA" ] && [ "$head" != "$TESTED_SHA" ]; then
+            echo "::notice::main steht schon auf ${head:0:7}, getestet wurde ${TESTED_SHA:0:7}. Das Release übernimmt der nächste Lauf."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: subosito/flutter-action@v2
+        if: steps.fresh.outputs.ok == 'true'
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Version bestimmen
+        id: plan
+        if: steps.fresh.outputs.ok == 'true'
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          args=(plan)
+          if [ -n "$BUMP" ]; then args+=("--bump=$BUMP"); fi
+          dart run tool/release.dart "${args[@]}" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Nichts zu veröffentlichen
+        if: steps.fresh.outputs.ok == 'true' && steps.plan.outputs.version == ''
+        run: |
+          echo "::notice::Seit v${{ steps.plan.outputs.previous }} nur Doku, CI oder Tests – kein neues Release."
+
+      - name: Dateien nachziehen, committen, taggen
+        id: tag
+        if: steps.fresh.outputs.ok == 'true' && steps.plan.outputs.version != ''
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::Tag v$VERSION gibt es schon. Version in pubspec.yaml prüfen."
+            exit 1
+          fi
+
+          dart run tool/release.dart apply "$VERSION"
+          dart format --output=none --set-exit-if-changed lib/core/config/app_version.dart
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pubspec.yaml lib/core/config/app_version.dart CHANGELOG.md README.md \
+            ios/fastlane/metadata/de-DE/release_notes.txt \
+            android/fastlane/metadata/android/de-DE/changelogs/default.txt
+          # [skip ci]: Dieser Commit ändert nur Versionsnummern und Texte.
+          # Pushes mit dem GITHUB_TOKEN starten ohnehin keinen CI-Lauf –
+          # das hier ist die zweite Sicherung gegen eine Endlosschleife.
+          git commit -m "chore(release): v$VERSION [skip ci]"
+          git tag -a "v$VERSION" -m "Neurohelp v$VERSION"
+
+          # Atomar: entweder main UND Tag oder keins von beiden. Ein Tag ohne
+          # den passenden Commit auf main wäre eine Version, die es im
+          # Verlauf nicht gibt.
+          git push --atomic origin HEAD:main "refs/tags/v$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Release-Build starten
+        if: steps.tag.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          # Ein mit dem GITHUB_TOKEN gepushter Tag startet release.yml NICHT
+          # von selbst (Schutz von GitHub gegen Endlosschleifen). Ein
+          # ausdrücklicher Start über workflow_dispatch ist davon ausgenommen.
+          gh workflow run release.yml --ref "v$VERSION" -f version="$VERSION"
+          echo "::notice::v$VERSION getaggt, Release-Build läuft."
+          {
+            echo "## Neurohelp v$VERSION"
+            echo
+            echo "Sprung: **${{ steps.plan.outputs.bump }}** seit v${{ steps.plan.outputs.previous }}"
+            echo
+            dart run tool/release.dart notes "$VERSION" 4000
+          } >> "$GITHUB_STEP_SUMMARY"

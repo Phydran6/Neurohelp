@@ -1,8 +1,16 @@
 name: Deploy
 
-# Verteilung an die Tester-Kanäle:
-#   Android -> Google Play, Track aus vars.PLAY_TRACK (Standard "internal")
-#   iOS     -> TestFlight
+# Verteilung:
+#   Android -> Google Play, Track aus vars.PLAY_TRACK (Standard "internal").
+#              Die öffentliche Android-Version kommt über GitHub – die App
+#              findet sie dort selbst und aktualisiert sich.
+#   iOS     -> direkt zur App-Store-Prüfung und nach der Freigabe von Apple
+#              automatisch veröffentlicht. Steuerbar über die
+#              Repository-Variablen:
+#                IOS_DEPLOY_TARGET     store (Standard) | testflight
+#                IOS_AUTOMATIC_RELEASE true (Standard)  | false
+#              Fehlen die Angaben für den Apple-Prüfer (REVIEW_*), geht der
+#              Build stattdessen an TestFlight – mit Warnung, nicht rot.
 #
 # Läuft automatisch nach einem erfolgreichen Release oder manuell.
 # Ohne hinterlegte Store-Secrets werden die Schritte sauber übersprungen.
@@ -125,11 +133,12 @@ jobs:
           fastlane upload
 
   ios:
-    name: TestFlight
+    name: App Store / TestFlight
     runs-on: macos-latest
-    # Bauen und Hochladen dauern rund 10 Minuten. Alles darueber ist ein
-    # Haenger, kein langsamer Lauf.
-    timeout-minutes: 75
+    # TestFlight braucht rund 10 Minuten, der Weg in den Store mit Einreichen
+    # etwa 30. Lehnt Apple einen Build bei der Verarbeitung ab, wartet
+    # deliver sonst bis zum 6-Stunden-Limit (siehe promote.yml).
+    timeout-minutes: 100
     if: >-
       github.event_name == 'workflow_dispatch' &&
       (inputs.target == 'both' || inputs.target == 'ios') ||
@@ -175,7 +184,27 @@ jobs:
           bash scripts/check_match_repo.sh
           echo "GIT_TERMINAL_PROMPT=0" >> "$GITHUB_ENV"
 
-      - name: Bauen & an TestFlight schicken
+      - name: Store oder TestFlight?
+        id: target
+        if: steps.gate.outputs.ok == 'true'
+        env:
+          TARGET: ${{ vars.IOS_DEPLOY_TARGET || 'store' }}
+          REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+          REVIEW_DEMO_USER: ${{ secrets.REVIEW_DEMO_USER }}
+          REVIEW_DEMO_PASSWORD: ${{ secrets.REVIEW_DEMO_PASSWORD }}
+        run: |
+          lane=beta
+          if [ "$TARGET" = "store" ]; then
+            if [ -n "$REVIEW_EMAIL" ] && [ -n "$REVIEW_DEMO_USER" ] && [ -n "$REVIEW_DEMO_PASSWORD" ]; then
+              lane=release_store
+            else
+              echo "::warning::REVIEW_EMAIL / REVIEW_DEMO_USER / REVIEW_DEMO_PASSWORD fehlen – ohne Testkonto lehnt Apple ab. Der Build geht deshalb nur an TestFlight."
+            fi
+          fi
+          echo "lane=$lane" >> "$GITHUB_OUTPUT"
+          echo "iOS-Ziel: $lane"
+
+      - name: Bauen & hochladen
         if: steps.gate.outputs.ok == 'true'
         env:
           APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
@@ -184,6 +213,14 @@ jobs:
           MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
           MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
           OPENROUTER_SHARED_KEY: ${{ secrets.OPENROUTER_SHARED_KEY }}
+          REVIEW_FIRST_NAME: ${{ secrets.REVIEW_FIRST_NAME }}
+          REVIEW_LAST_NAME: ${{ secrets.REVIEW_LAST_NAME }}
+          REVIEW_PHONE: ${{ secrets.REVIEW_PHONE }}
+          REVIEW_EMAIL: ${{ secrets.REVIEW_EMAIL }}
+          REVIEW_DEMO_USER: ${{ secrets.REVIEW_DEMO_USER }}
+          REVIEW_DEMO_PASSWORD: ${{ secrets.REVIEW_DEMO_PASSWORD }}
+          LANE: ${{ steps.target.outputs.lane }}
+          AUTOMATIC_RELEASE: ${{ vars.IOS_AUTOMATIC_RELEASE || 'true' }}
         run: |
           flutter pub get
           bash scripts/ensure_platforms.sh
@@ -199,9 +236,22 @@ jobs:
 
           gem install fastlane --no-document
 
+          # "Was ist neu" fuer den Store aus dem Changelog. Beim
+          # automatischen Release steht der Text schon im Commit; bei einem
+          # Tag von Hand waere er sonst der vom letzten Mal.
+          dart run tool/release.dart notes "$version" 4000 \
+            > ios/fastlane/metadata/de-DE/release_notes.txt
+
           # Ueber das Skript, nicht direkt: Es fasst einen Fehler als
           # Annotation zusammen. Die Protokolle eines Laufs sind nur nach
           # Anmeldung lesbar, Annotationen stehen auf der Zusammenfassung.
-          bash scripts/run_fastlane.sh beta \
-            version:"$ios_version" \
-            build_number:"${{ github.run_number }}"
+          if [ "$LANE" = "release_store" ]; then
+            # Build-Nummer fragt die Lane selbst bei Apple an.
+            bash scripts/run_fastlane.sh release_store \
+              version:"$ios_version" \
+              automatic_release:"$AUTOMATIC_RELEASE"
+          else
+            bash scripts/run_fastlane.sh beta \
+              version:"$ios_version" \
+              build_number:"${{ github.run_number }}"
+          fi

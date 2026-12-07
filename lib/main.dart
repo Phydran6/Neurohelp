@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -25,7 +26,14 @@ import 'core/files/file_opener.dart';
 import 'core/files/file_saver.dart';
 import 'core/logging/app_logger.dart';
 import 'core/security/data/device_app_lock.dart';
+import 'features/calls/data/android_overlay_companion.dart';
 import 'features/calls/data/url_launcher_call_launcher.dart';
+import 'features/calls/domain/call_companion.dart';
+import 'features/capture/data/android_capture_bridge.dart';
+import 'features/capture/domain/capture.dart';
+import 'features/update/data/android_github_updater.dart';
+import 'features/update/data/app_store_updater.dart';
+import 'features/update/domain/app_updater.dart';
 import 'features/messages/data/url_launcher_message_sender.dart';
 
 Future<void> main() async {
@@ -67,6 +75,15 @@ Future<void> main() async {
         : SupabaseAccountRepository(client),
     openRouter: openRouter,
     customAi: customAi,
+    updater: Platform.isAndroid
+        ? const AndroidGithubUpdater()
+        : (Platform.isIOS ? AppStoreUpdater() : const NoAppUpdater()),
+    companion: Platform.isAndroid
+        ? const AndroidOverlayCompanion()
+        : const NoCallCompanion(),
+    capture: Platform.isAndroid
+        ? const AndroidCaptureBridge()
+        : const NoCaptureBridge(),
     // Der Schalter kommt gleich aus den Einstellungen. Bis dahin gilt: aus.
     ai: _buildAi(
       backend: client,
@@ -81,6 +98,26 @@ Future<void> main() async {
   await services.settings.load();
 
   runApp(AppScope(services: services, child: const NeurohelpApp()));
+
+  // Nach dem ersten Bild, nicht davor: Updates sind nie so eilig, dass der
+  // Start darauf warten müsste.
+  unawaited(_startUpdates(services));
+}
+
+/// Plant die Update-Prüfung mit dem gespeicherten Modus und schaut einmal
+/// sofort nach. Fehler bleiben still – die App läuft auch ohne Updates.
+Future<void> _startUpdates(AppServices services) async {
+  try {
+    await services.updater.configure(services.settings.current.updateMode);
+    await services.updater.checkInBackground();
+  } on Exception catch (error, stackTrace) {
+    AppLogger.error(
+      'Update-Prüfung ließ sich nicht planen',
+      scope: 'update',
+      error: error,
+      stackTrace: stackTrace,
+    );
+  }
 }
 
 /// Stellt die KI-Schicht mit ihren Stufen zusammen (Konzept, Abschnitt 17a).

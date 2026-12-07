@@ -38,6 +38,12 @@ abstract interface class CallCompanion {
 
   /// Blendet die Begleitung wieder aus.
   Future<void> hide();
+
+  /// Blendet aus und liefert, was währenddessen notiert wurde.
+  ///
+  /// Auf Android steht im Overlay ein Notizfeld. Was dort getippt wurde,
+  /// landet hierüber im Notizfeld der Nachbereitung – sonst wäre es weg.
+  Future<String> takeNote();
 }
 
 /// Ersatz für Umgebungen ohne Begleitung – Tests und der Fall, dass der User
@@ -68,4 +74,7 @@ class NoCallCompanion implements CallCompanion {
 
   @override
   Future<void> hide() async {}
+
+  @override
+  Future<String> takeNote() async => '';
 }

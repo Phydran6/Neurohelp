@@ -20,6 +20,8 @@ import 'ai_endpoint_page.dart';
 import 'change_password_tile.dart';
 import 'delete_account_tile.dart';
 import 'settings_page.dart';
+import '../../../shared/widgets/phone_features_section.dart';
+import '../../update/presentation/update_settings_section.dart';
 
 /// Die Einstellungen für alle, die wissen, was sie tun (Konzept,
 /// Abschnitte 5, 13, 14, 15).
@@ -437,6 +439,8 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
                   const SizedBox(height: 32),
                   ..._lockSection(theme),
                   const SizedBox(height: 32),
+                  const UpdateSettingsSection(),
+                  const PhoneFeaturesSection(),
                   ..._backupSection(theme),
                   const SizedBox(height: 32),
                   ..._accountSection(theme),

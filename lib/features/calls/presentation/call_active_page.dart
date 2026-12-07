@@ -5,14 +5,19 @@ import 'package:flutter/material.dart';
 import '../../../core/di/app_services.dart';
 import '../../../shared/widgets/big_action_button.dart';
 import '../../../shared/widgets/text_context_menu.dart';
+import '../domain/call_companion.dart';
 import '../domain/call_plan.dart';
+import 'companion_choice.dart';
 
 /// Der Anruf selbst und die Nachbereitung (Konzept, Abschnitt 8).
 ///
-/// Die Stichpunkte stehen groß da. Die native Begleitung – Android Overlay,
-/// iOS Live Activity – kommt später; bis dahin bleibt dieser Bildschirm
-/// offen, und die Notiz wird danach erfasst. Das ist auf iOS ohnehin der
-/// vorgesehene Weg.
+/// Die Stichpunkte stehen groß da. Auf Android erscheinen sie zusätzlich
+/// als kleines Fenster über der Telefon-App, sobald man dorthin wechselt –
+/// samt Notizfeld (Konzept, Abschnitt 8a). Zurück in Neurohelp verschwindet
+/// das Fenster wieder, und was dort notiert wurde, steht hier im Notizfeld.
+///
+/// Auf iOS bleibt es bei diesem Bildschirm; die Notiz wird danach erfasst.
+/// Die Live Activity steht noch aus (siehe docs/UPDATES.md → Offen).
 class CallActivePage extends StatefulWidget {
   const CallActivePage({required this.planId, super.key});
 
@@ -22,23 +27,81 @@ class CallActivePage extends StatefulWidget {
   State<CallActivePage> createState() => _CallActivePageState();
 }
 
-class _CallActivePageState extends State<CallActivePage> {
+class _CallActivePageState extends State<CallActivePage>
+    with WidgetsBindingObserver {
   final _note = TextEditingController();
 
   CallPlan? _plan;
   bool _loading = true;
   bool _called = false;
+  bool _finished = false;
+
+  /// Wie begleitet wird. Erst beim Wählen bekannt – dann kommt beim ersten
+  /// Anruf einmal die Frage.
+  CompanionStyle _style = CompanionStyle.none;
+  bool _overlayShown = false;
+  CallCompanion? _companion;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _companion = AppScope.of(context).companion;
     if (_loading) unawaited(_load());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    // Nicht über AppScope.of: In dispose darf kein InheritedWidget mehr
+    // gefragt werden.
+    if (_overlayShown) unawaited(_companion?.hide());
     _note.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        // Weg zur Telefon-App: Jetzt braucht es das Fenster.
+        unawaited(_showOverlay());
+      case AppLifecycleState.resumed:
+        // Zurück: Fenster weg, Notiz übernehmen.
+        unawaited(_takeOverlayNote());
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.detached:
+        break;
+    }
+  }
+
+  Future<void> _showOverlay() async {
+    final plan = _plan;
+    if (plan == null || !_called || _finished || _overlayShown) return;
+    if (_style != CompanionStyle.overlay) return;
+    _overlayShown = true;
+    final note = _note.text.trim();
+    await AppScope.of(context).companion.show(
+      plan.copyWith(note: note.isEmpty ? null : note),
+      style: _style,
+    );
+  }
+
+  Future<void> _takeOverlayNote() async {
+    if (!_overlayShown) return;
+    _overlayShown = false;
+    final note = await AppScope.of(context).companion.takeNote();
+    if (!mounted) return;
+    final typed = note.trim();
+    if (typed.isNotEmpty && typed != _note.text.trim()) {
+      setState(() => _note.text = typed);
+    }
   }
 
   Future<void> _load() async {
@@ -55,6 +118,14 @@ class _CallActivePageState extends State<CallActivePage> {
     final plan = _plan;
     if (plan == null) return;
 
+    // Beim ersten Anruf einmal fragen, wie begleitet werden soll. Danach
+    // nie wieder – die Wahl steht in den Einstellungen.
+    _style = await ensureCompanion(context);
+    if (!mounted) return;
+
+    // Schon vor dem Wählen merken: Die App ist weg, bevor `dial`
+    // zurückkommt – und genau dann soll das Fenster erscheinen.
+    _called = true;
     final services = AppScope.of(context);
     await services.dialer.dial(plan.contactNumber ?? '');
     final updated = await services.calls.markCalled(plan.id);
@@ -69,6 +140,10 @@ class _CallActivePageState extends State<CallActivePage> {
   Future<void> _finish({required bool succeeded}) async {
     final plan = _plan;
     if (plan == null) return;
+
+    _finished = true;
+    await _takeOverlayNote();
+    if (!mounted) return;
 
     final note = _note.text.trim();
     await AppScope.of(context).calls.finish(

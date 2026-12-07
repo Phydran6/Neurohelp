@@ -157,6 +157,38 @@ ist er sofort weg; danach läuft die KI wieder über Punkt 3.
 Was OpenRouter und der jeweilige Modellanbieter speichern, steht in deren eigenen
 Erklärungen; für dieses Konto bist du deren Vertragspartner, nicht wir.
 
+### 5. Update-Prüfung
+
+- **Android (APK von GitHub):** Die App fragt höchstens alle paar Stunden
+  bei GitHub (`api.github.com`) nach der neuesten Version und lädt sie von
+  dort. Mitgeschickt wird nichts außer der technisch nötigen Anfrage samt
+  IP-Adresse. Abschaltbar unter Einstellungen → Updates → Aus. Aus Google
+  Play installiert, fragt die App gar nicht – das übernimmt Play
+- **iPhone:** Die App fragt bei Apple (`itunes.apple.com`) die aktuelle
+  Version im App Store ab, um einen Hinweis zeigen zu können. Mehr wird
+  nicht übertragen
+
+Anbieter: GitHub, Inc. (USA) bzw. Apple Distribution International (Irland).
+Grundlage ist Art. 6 Abs. 1 lit. f DSGVO – eine App, die von sich aus
+Sicherheitsupdates findet, liegt im Interesse der Nutzer.
+
+---
+
+## Was auf dem Gerät mitgelesen wird – nur, wenn du es einschaltest
+
+**Nur Android.** Unter Einstellungen → Am Telefon kannst du einzelne Apps
+freigeben, deren Benachrichtigungen Neurohelp als Aufgaben übernehmen darf –
+zum Beispiel jede neue Mail. Dafür musst du Neurohelp in den
+Android-Einstellungen den Benachrichtigungs-Zugriff erlauben.
+
+- Gelesen werden nur Benachrichtigungen von Apps, die du ausgewählt hast.
+  Alle anderen verwirft die App im selben Moment
+- Was übernommen wird, bleibt **auf dem Gerät**. Es geht an keinen Server
+  und nicht an die KI
+- Ausschalten löscht alles Gesammelte; ebenso „Konto löschen"
+
+Einzelheiten: [APP-EINGANG.md](APP-EINGANG.md).
+
 ---
 
 ## Was die App *nicht* tut
@@ -177,6 +209,10 @@ Erklärungen; für dieses Konto bist du deren Vertragspartner, nicht wir.
 |:--|:--|
 | **Internet** | Konto, Reset-Mail, KI. Ohne KI und ohne Konto braucht die App kein Netz |
 | **Face ID / Fingerabdruck** | Nur zum Entsperren der App. Biometrische Daten verlassen das Gerät nicht und sind für die App nicht lesbar – das Betriebssystem meldet nur „passt" oder „passt nicht" |
+| **Benachrichtigungen** (Android) | Leise Meldung bei einem neuen Update. Nur, wenn du sie erlaubst |
+| **Über anderen Apps einblenden** (Android) | Die Notizkarte beim Telefonieren. Nur, wenn du sie beim ersten Anruf auswählst |
+| **Benachrichtigungs-Zugriff** (Android) | Aufgaben aus anderen Apps, siehe oben. Nur, wenn du ihn selbst freigibst |
+| **Apps installieren** (Android, nur APK von GitHub) | Damit sich die App selbst aktualisieren kann. Fehlt in der Play-Version |
 
 Die App verlangt keine weiteren Berechtigungen. Anrufe und Mails öffnet sie über
 die dafür vorgesehenen System-Dialoge; sie darf nicht selbst anrufen oder senden.

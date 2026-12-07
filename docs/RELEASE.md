@@ -1,10 +1,17 @@
 # Release & Deployment
 
-Ziel: ein Tag pushen, alles andere läuft automatisch.
+Ziel: **Merge nach `main`, alles andere läuft von selbst.** Kein Tag von Hand,
+keine Versionsnummer von Hand, kein Klick in App Store Connect.
 
-```bash
-git tag v0.1.0-alpha.2 && git push origin v0.1.0-alpha.2
 ```
+Merge nach main → CI grün → auto-release.yml → release.yml → deploy.yml
+                             Version, Changelog,   AAB/APK/IPA,   Play internal,
+                             Tag                   GitHub-Release App Store
+```
+
+Abschalten lässt sich der Automatismus mit der Repository-Variable
+`AUTO_RELEASE=false`. Von Hand auslösen: *Actions → Auto-Release → Run
+workflow*, dort lässt sich die Stufe (patch/minor/major) auch erzwingen.
 
 ---
 
@@ -28,14 +35,27 @@ tatsächlich passiert.
 
 ---
 
-## Vor jedem Tag
+## Was beim Merge passiert
 
-1. Version in `pubspec.yaml` hochziehen
-2. Abschnitt in `CHANGELOG.md` anlegen und prüfen:
-   `bash scripts/extract_changelog.sh <version>`
-3. **Die Download-Links in `README.md` auf die neue Version setzen.**
-   `/releases/latest` funktioniert dafür nicht – GitHub überspringt dort
-   Vorabversionen, der Link liefe ins Leere
+`auto-release.yml` startet, sobald die CI auf `main` grün ist, und prüft, dass
+`main` noch auf dem getesteten Stand steht. Dann:
+
+1. **Version bestimmen** – `dart run tool/release.dart plan` liest die
+   Commits seit dem letzten Tag (Conventional Commits, siehe
+   [Versionierung](#versionierung)). Ohne releasewürdigen Commit endet der
+   Lauf still
+2. **Dateien nachziehen** – `dart run tool/release.dart apply <version>`:
+   `pubspec.yaml`, `AppVersion.fallbackName`, `[Unreleased]` in
+   `CHANGELOG.md` wird zum Versionsabschnitt (leer? Dann aus den
+   Commit-Texten), Download-Links und Abzeichen im README, Store-Texte für
+   App Store (4000 Zeichen) und Play (500 Zeichen)
+3. **Commit `chore(release): vX.Y.Z [skip ci]` und Tag** – beides in einem
+   atomaren Push
+4. **`release.yml` anstoßen** – ein Tag, den ein Workflow pusht, startet
+   selbst keinen Workflow. Deshalb ruft auto-release ihn direkt auf
+
+Wer den Changelog-Eintrag lieber selbst formuliert, schreibt ihn wie bisher
+unter `[Unreleased]` – er wird dann unverändert übernommen.
 
 ---
 
@@ -63,7 +83,25 @@ deshalb voneinander abweichen.
 | 2 | `release.yml` | Android: signiertes AAB + APK bauen |
 | 3 | `release.yml` | iOS: signiertes IPA bauen (fastlane match) |
 | 4 | `release.yml` | GitHub-Release mit Artefakten und Notizen anlegen |
-| 5 | `deploy.yml` | AAB → Play Store Track `internal`, IPA → TestFlight |
+| 5 | `deploy.yml` | AAB → Play Store Track `internal` |
+| 6 | `deploy.yml` | IPA → App Store, zur Prüfung eingereicht und nach Freigabe automatisch veröffentlicht |
+
+### iOS: direkt in den App Store
+
+Standard ist die Lane `release_store`: Build hochladen, Release-Notes
+setzen, zur Prüfung einreichen. Eine noch wartende ältere Einreichung wird
+zurückgezogen (`reject_if_possible`). Nach Apples Freigabe geht die Version
+ohne weiteren Klick live.
+
+| Repository-Variable | Standard | Wirkung |
+|---|---|---|
+| `IOS_DEPLOY_TARGET` | `store` | `testflight` lädt nur nach TestFlight hoch |
+| `IOS_AUTOMATIC_RELEASE` | `true` | `false`: nach der Freigabe wartet Apple auf einen Klick |
+| `AUTO_RELEASE` | an | `false` schaltet den Merge-Automatismus ab |
+
+Für die Einreichung braucht Apple Kontaktdaten und ein Demo-Konto: die
+Secrets `REVIEW_EMAIL`, `REVIEW_DEMO_USER`, `REVIEW_DEMO_PASSWORD`. Fehlen
+sie, fällt der Lauf mit einer Warnung auf TestFlight zurück.
 
 Die Build-Nummer ist immer `github.run_number` – dadurch steigt sie monoton, wie es beide
 Stores verlangen.
@@ -187,15 +225,26 @@ Base64 unter Windows:
 - `MINOR` – neues Feature, abwärtskompatibel
 - `PATCH` – Fehlerbehebungen
 
-Vor 1.0 gilt jedes Release als Vorabversion; `release.yml` markiert `0.x`-Tags automatisch als
-Prerelease.
+Die Stufe ergibt sich aus den Commits seit dem letzten Tag:
 
-- **Nächstes Release: `0.2.0`.** Danach neue Features `0.3.0`, `0.4.0` …,
-  reine Fehlerbehebungen `0.2.1`, `0.2.2` …
-- **`1.0.0`**, sobald die App öffentlich in den Stores steht
-  ([RELEASE-CHECKLISTE.md](RELEASE-CHECKLISTE.md), Abschnitt B5)
+| Commit | Stufe |
+|---|---|
+| `feat:` | minor |
+| `fix:`, `perf:`, `refactor:`, `chore(deps):` | patch |
+| `!` oder `BREAKING CHANGE:` | major – vor 1.0 nur minor |
+| `docs:`, `test:`, `ci:`, `chore:`, Scope `ci`/`docs`/`test`/`release` | kein Release |
 
-### Release-Schritte von Hand
+Nur Versionen mit Bindestrich (`1.2.0-beta.1`) werden als Vorabversion
+markiert. Alle anderen sind „latest", damit die App-interne Update-Prüfung
+und der Link `releases/latest/download/Neurohelp-android.apk` sie finden.
+
+- `1.0.0`, sobald die App den Alpha-Hinweis ablegt – dafür einmal
+  *Run workflow* mit `major` oder die Version von Hand in `pubspec.yaml`
+  setzen (eine ungetaggte, höhere Version dort gewinnt)
+
+Wie die App selbst Updates findet: [UPDATES.md](UPDATES.md).
+
+### Release-Schritte von Hand (nur wenn `AUTO_RELEASE=false`)
 
 1. `CHANGELOG.md`: `[Unreleased]` in `[X.Y.Z] - JJJJ-MM-TT` umbenennen, neuen leeren
    `[Unreleased]`-Block darüber anlegen, Vergleichs-Links unten anpassen

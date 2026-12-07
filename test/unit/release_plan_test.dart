@@ -186,5 +186,16 @@ void main() {
         'releases/download/v0.3.0/Neurohelp-0.3.0-android.apk',
       );
     });
+
+    test('zieht auch das Versions-Abzeichen nach', () {
+      expect(
+        updateReadmeLinks(
+          'img.shields.io/badge/Version-0.2.1-FF9800',
+          from: '0.2.1',
+          to: '0.3.0',
+        ),
+        'img.shields.io/badge/Version-0.3.0-FF9800',
+      );
+    });
   });
 }

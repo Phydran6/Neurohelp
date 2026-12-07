@@ -225,14 +225,12 @@ Nur `main`. Gearbeitet wird auf kurzen Branches, die per Pull Request nach
 | Workflow | Auslöser | Ergebnis |
 |---|---|---|
 | [`ci.yml`](../.github/workflows/ci.yml) | Push / PR auf `main` | Format, Analyse, Tests, Debug-Builds |
-| [`release.yml`](../.github/workflows/release.yml) | Tag `v*.*.*` | APK, AAB, IPA + GitHub-Release |
-| [`deploy.yml`](../.github/workflows/deploy.yml) | nach Release / manuell | Play Store (internal), TestFlight |
+| [`auto-release.yml`](../.github/workflows/auto-release.yml) | CI grün auf `main` | Version, Changelog, Tag |
+| [`release.yml`](../.github/workflows/release.yml) | Tag `v*.*.*` / auto-release | APK, AAB, IPA + GitHub-Release |
+| [`deploy.yml`](../.github/workflows/deploy.yml) | nach Release / manuell | Play Store (internal), App Store |
 
-Ein Release auslösen:
-
-```bash
-git tag v0.1.0-alpha.2 && git push origin v0.1.0-alpha.2
-```
+Ein Release auslösen: nichts tun außer nach `main` mergen. Die Version
+ergibt sich aus den Commit-Typen.
 
 Fehlende Store-Secrets führen nicht zum Abbruch: Die betroffenen Schritte
 warnen und bauen unsigniert weiter. Einzelheiten in [RELEASE.md](RELEASE.md).

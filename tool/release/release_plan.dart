@@ -265,12 +265,19 @@ String updateReadmeLinks(
   required String from,
   required String to,
 }) {
-  return readme.replaceAll(
-    RegExp(
-      'releases/download/v${RegExp.escape(from)}/Neurohelp-${RegExp.escape(from)}',
-    ),
-    'releases/download/v$to/Neurohelp-$to',
-  );
+  return readme
+      .replaceAll(
+        RegExp(
+          'releases/download/v${RegExp.escape(from)}/Neurohelp-${RegExp.escape(from)}',
+        ),
+        'releases/download/v$to/Neurohelp-$to',
+      )
+      // Das Versions-Abzeichen oben im README. Shields.io trennt Felder mit
+      // Bindestrichen, ein Bindestrich in der Version steht dort doppelt.
+      .replaceAll(
+        'badge/Version-${from.replaceAll('-', '--')}-',
+        'badge/Version-${to.replaceAll('-', '--')}-',
+      );
 }
 
 /// Macht aus einem Changelog-Abschnitt Klartext für die Stores.

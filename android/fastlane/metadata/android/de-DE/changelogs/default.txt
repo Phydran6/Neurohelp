@@ -1,7 +1,7 @@
-Sicherung und Wiederherstellung: Die App sichert von selbst, und nach einer Neuinstallation fragt sie beim ersten Start, ob sie alles zurückholen soll.
-
-Die Einstellungen fragen jetzt zuerst, wie ausführlich sie sein sollen – beide Wege können dasselbe.
-
-Aus der Historie kommst du direkt in den Vorgang zurück, statt nur sein Protokoll zu sehen.
-
-Hell oder dunkel lässt sich fest einstellen, und bei der KI kannst du einen eigenen Server eintragen.
+• Die App sagt selbst Bescheid, wenn es eine neue Version gibt. Wer
+  Neurohelp als APK von GitHub hat, wählt unter Einstellungen → Updates:
+  automatisch, nur Bescheid sagen oder aus. Automatisch heißt: Die neue
+  Version wird im WLAN geladen und eingespielt, auch wenn die App zu ist.
+  Vorher prüft die App, ob die Datei wirklich die veröffentlichte ist. Auf
+  dem iPhone gibt es einen ruhigen Hinweis mit Knopf zum App Store
+• Beim Telefonieren schwebt die Notizkarte jetzt über dem Anruf …

@@ -20,8 +20,10 @@ force true
 # In-App-Käufe gibt es nicht, die Vorprüfung darauf kann entfallen.
 precheck_include_in_app_purchases false
 
-# Nach der Freigabe nicht automatisch veröffentlichen. Der Knopf bleibt bei
-# einem Menschen.
+# Vorgabe: nach der Freigabe nicht automatisch veröffentlichen. Die Lane
+# `release_store` überschreibt das, wenn sie aus dem automatischen Release
+# kommt (deploy.yml, Variable IOS_AUTOMATIC_RELEASE) – dann geht jede von
+# Apple freigegebene Version ohne weiteren Klick in den Store.
 automatic_release false
 
 app_review_information(

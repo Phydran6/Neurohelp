@@ -215,11 +215,25 @@ platform :ios do
 
     build_signed_ipa(version: version, build_number: build_number, api_key: api_key)
 
+    # Bilder nur hochladen, wenn welche da sind. Fehlen sie, bleiben die in
+    # App Store Connect stehen – ohne das wuerde deliver sie leer ueberschreiben
+    # wollen und abbrechen.
+    screenshots = File.expand_path("screenshots", __dir__)
+    no_screenshots = Dir.glob(File.join(screenshots, "**", "*.png")).empty?
+
     deliver(
       api_key: api_key,
       ipa: "../build/ios/ipa/neurohelp.ipa",
       app_version: version,
       submit_for_review: true,
+      skip_screenshots: no_screenshots,
+      # Nach der Freigabe durch Apple sofort veroeffentlichen. Kommt aus dem
+      # Automatik-Weg (deploy.yml); von Hand ueber promote.yml bleibt es aus.
+      automatic_release: options[:automatic_release].to_s == "true",
+      # Wartet noch eine aeltere Version auf die Pruefung, wird sie
+      # zurueckgezogen – sonst lehnt Apple die neue Einreichung ab, und jedes
+      # Release haenge hinter dem vorigen fest.
+      reject_if_possible: true,
       # Ohne Verschlüsselung ausserhalb des Standards – der Eintrag steht
       # auch in der Info.plist, hier nur zur Sicherheit.
       submission_information: {

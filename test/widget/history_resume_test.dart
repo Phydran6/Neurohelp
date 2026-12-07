@@ -131,6 +131,38 @@ void main() {
       expect(find.byKey(const Key('history_toggle_status')), findsOneWidget);
     });
 
+    testWidgets('ein erledigter Vorgang lässt sich in einem Schritt '
+        'wieder aufnehmen', (tester) async {
+      final entryId = await seedTask('Doch nicht fertig');
+      await services.history.closeEntry(entryId);
+
+      await pumpPage(tester, HistoryDetailPage(entryId: entryId));
+      await pumpUntil(tester, find.byKey(const Key('history_reopen_resume')));
+
+      await tester.tap(find.byKey(const Key('history_reopen_resume')));
+      await pumpUntil(tester, find.byKey(const Key('focus_step')));
+
+      final entry = await services.history.entryById(entryId);
+      expect(entry!.isOpen, isTrue);
+    });
+
+    testWidgets('eine wieder geöffnete, abgearbeitete Aufgabe geht ans '
+        'Zerlegen statt in einen leeren Fokus', (tester) async {
+      final entryId = await seedTask('Alles abgehakt');
+      final tree = await services.tasks.loadTree(entryId);
+      await services.tasks.completeStep(entryId, tree.steps.single.id);
+      await services.history.updateStatus(entryId, HistoryStatus.open);
+
+      await pumpPage(tester, HistoryDetailPage(entryId: entryId));
+      await pumpUntil(tester, find.byKey(const Key('history_resume')));
+
+      await tester.tap(find.byKey(const Key('history_resume')));
+      await pumpUntil(tester, find.byKey(const Key('task_step_field')));
+
+      expect(find.byKey(const Key('focus_done')), findsNothing);
+      expect(find.text('Aufgabe weiter zerlegen'), findsOneWidget);
+    });
+
     testWidgets('eine Aufgabe ohne Schritte geht ans Zerlegen', (tester) async {
       // Beim Anlegen abgebrochen: Im Fokus-Modus gäbe es nichts zu zeigen.
       final entryId = await seedTask(

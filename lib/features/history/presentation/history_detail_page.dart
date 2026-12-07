@@ -60,7 +60,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
   /// Nach der Rückkehr wird neu gelesen: Wer unterwegs Schritte abgehakt
   /// hat, soll das Protokoll aktuell vorfinden und nicht den Stand von
   /// vorhin.
-  Future<void> _resume() async {
+  Future<void> _resume({bool reopen = false}) async {
     final entry = _entry;
     if (entry == null || _busy) return;
 
@@ -69,7 +69,7 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
       _blocked = null;
     });
 
-    final blocked = await ResumeEntry.open(context, entry);
+    final blocked = await ResumeEntry.open(context, entry, reopen: reopen);
     if (!mounted) return;
 
     setState(() {
@@ -250,6 +250,20 @@ class _HistoryDetailPageState extends State<HistoryDetailPage> {
                 onPressed: _busy ? null : _resume,
                 icon: const Icon(Icons.play_arrow),
                 label: Text(ResumeEntry.labelFor(entry.feature)),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ] else ...[
+              // Ein abgeschlossener Vorgang: aufmachen und hinein in einem
+              // Schritt. Vorher waren es zwei – „Wieder öffnen", dann den
+              // Weiter-Knopf suchen, der erst danach erschien.
+              FilledButton.tonalIcon(
+                key: const Key('history_reopen_resume'),
+                onPressed: _busy ? null : () => _resume(reopen: true),
+                icon: const Icon(Icons.replay),
+                label: Text(ResumeEntry.reopenLabelFor(entry.feature)),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 18),
                 ),

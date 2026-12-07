@@ -241,5 +241,39 @@ void main() {
       final error = tester.widget<Text>(find.byKey(const Key('lock_error')));
       expect(error.data, 'Das war nicht die richtige PIN.');
     });
+    testWidgets('legt nach vielen Fehlversuchen eine ruhige Pause ein', (
+      tester,
+    ) async {
+      await lock.setPin('4711');
+      var unlocked = false;
+
+      await tester.pumpWidget(
+        AppScope(
+          services: services,
+          child: MaterialApp(
+            home: LockScreen(onUnlocked: () => unlocked = true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Future<String?> attempt(String pin) async {
+        await tester.enterText(find.byKey(const Key('lock_pin')), pin);
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('lock_submit')));
+        await pumpUntil(tester, find.byKey(const Key('lock_error')));
+        return tester.widget<Text>(find.byKey(const Key('lock_error'))).data;
+      }
+
+      for (var i = 0; i < 4; i++) {
+        expect(await attempt('0000'), 'Das war nicht die richtige PIN.');
+      }
+      expect(await attempt('0000'), contains('Pause'));
+
+      // Während der Pause wird gar nicht erst geprüft – auch nicht die
+      // richtige PIN.
+      expect(await attempt('4711'), contains('Kurz durchatmen'));
+      expect(unlocked, isFalse);
+    });
   });
 }

@@ -95,6 +95,12 @@ class CustomAiEndpoint {
     if (uri.scheme != 'http' && uri.scheme != 'https') {
       return 'Die Adresse muss mit http:// oder https:// anfangen.';
     }
+    // Ohne Verschlüsselung ginge der Schlüssel lesbar durchs Netz. Im
+    // eigenen WLAN (Ollama & Co.) ist das vertretbar, draußen nicht.
+    if (uri.scheme == 'http' && hasKey && !_isLocalHost(uri.host)) {
+      return 'Mit Schlüssel geht es nur über https:// – sonst könnte ihn '
+          'unterwegs jemand mitlesen. http:// passt nur im eigenen Netz.';
+    }
     if (model.trim().isEmpty) {
       return 'Ohne Modellnamen weiß der Server nicht, wen er fragen soll.';
     }
@@ -102,6 +108,20 @@ class CustomAiEndpoint {
       return 'Anthropic verlangt einen Schlüssel. Er fängt mit sk-ant- an.';
     }
     return null;
+  }
+
+  /// Ob eine Adresse im eigenen Gerät oder Heimnetz liegt.
+  static bool _isLocalHost(String host) {
+    final h = host.toLowerCase();
+    if (h == 'localhost' || h == '::1' || h.endsWith('.local')) return true;
+    if (h.startsWith('127.') || h.startsWith('10.')) return true;
+    if (h.startsWith('192.168.')) return true;
+    final match = RegExp(r'^172\.(\d+)\.').firstMatch(h);
+    if (match != null) {
+      final second = int.parse(match.group(1)!);
+      return second >= 16 && second <= 31;
+    }
+    return false;
   }
 
   Map<String, String> get headers => switch (kind) {

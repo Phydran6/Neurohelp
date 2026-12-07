@@ -99,6 +99,24 @@ void main() {
       expect(local.keyHint, 'ohne Schlüssel');
     });
 
+    test('ein Schlüssel geht nicht unverschlüsselt ins Internet', () {
+      const outside = CustomAiEndpoint(
+        kind: CustomEndpointKind.openAiCompatible,
+        baseUrl: 'http://api.example.test/v1',
+        model: 'gpt',
+        apiKey: 'sk-geheim',
+      );
+      expect(outside.problem, contains('https://'));
+
+      const home = CustomAiEndpoint(
+        kind: CustomEndpointKind.openAiCompatible,
+        baseUrl: 'http://192.168.1.10:11434/v1',
+        model: 'llama3.1',
+        apiKey: 'sk-geheim',
+      );
+      expect(home.problem, isNull);
+    });
+
     test('Anthropic ohne Schlüssel wird vorher abgefangen', () {
       expect(anthropic.copyWith(apiKey: '').problem, contains('sk-ant-'));
     });

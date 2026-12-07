@@ -1,4 +1,5 @@
 import '../ai/ai_client.dart';
+import '../update/update_mode.dart';
 import '../companion/companion_style.dart';
 import 'app_settings.dart';
 
@@ -38,4 +39,7 @@ abstract interface class SettingsRepository {
 
   /// Merkt sich, dass beim Start nach einer alten Sicherung gefragt wurde.
   Future<AppSettings> setRestoreOffered({required bool offered});
+
+  /// Wie neue Versionen ankommen (nur Android-APK von GitHub).
+  Future<AppSettings> setUpdateMode(UpdateMode mode);
 }

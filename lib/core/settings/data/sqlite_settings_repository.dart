@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../ai/ai_client.dart';
+import '../../update/update_mode.dart';
 import '../../companion/companion_style.dart';
 import '../../db/schema.dart';
 import '../app_settings.dart';
@@ -25,6 +26,7 @@ class SqliteSettingsRepository implements SettingsRepository {
   static const _keyAutoBackup = 'auto_backup';
   static const _keyLastBackupAt = 'last_backup_at';
   static const _keyRestoreOffered = 'restore_offered';
+  static const _keyUpdateMode = 'update_mode';
 
   @override
   Future<AppSettings> load() async {
@@ -59,6 +61,9 @@ class SqliteSettingsRepository implements SettingsRepository {
       lastBackupAt: _readDate(values[_keyLastBackupAt]),
       restoreOffered:
           _readBool(values[_keyRestoreOffered]) ?? defaults.restoreOffered,
+      updateMode:
+          _readEnum(UpdateMode.values, values[_keyUpdateMode]) ??
+          defaults.updateMode,
     );
   }
 
@@ -104,6 +109,10 @@ class SqliteSettingsRepository implements SettingsRepository {
   @override
   Future<AppSettings> setRestoreOffered({required bool offered}) =>
       _write(_keyRestoreOffered, offered ? '1' : '0');
+
+  @override
+  Future<AppSettings> setUpdateMode(UpdateMode mode) =>
+      _write(_keyUpdateMode, mode.name);
 
   Future<AppSettings> _write(String key, String value) async {
     await _db.insert(DbSchema.tableSettings, {

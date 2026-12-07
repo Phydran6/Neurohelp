@@ -8,6 +8,21 @@
     <uses-permission android:name="android.permission.INTERNET"/>
 
     <!--
+        Ab Android 13 Pflicht fuer jede Benachrichtigung. Neurohelp schickt
+        nur zwei Arten, beide selten: "Update ist da" und "Update ist
+        installiert" (docs/UPDATES.md). Gefragt wird erst, wenn der User
+        Updates einstellt - nicht beim ersten Start.
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
+    <!--
+        Anrufbegleitung (Konzept, Abschnitt 8a): die Stichpunkte als kleines
+        Fenster ueber der Telefon-App. Der User erlaubt das einmal in den
+        Systemeinstellungen ("Ueber anderen Apps einblenden").
+    -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+
+    <!--
         Die automatische Sicherung von Android (Konzept, Abschnitt 14a).
 
         Sie ist der Grund, warum die App nach einer Neuinstallation ueberhaupt
@@ -92,6 +107,51 @@
             </intent-filter>
         </activity>
 
+        <!--
+            Selbst-Update ueber GitHub (docs/UPDATES.md). Die Empfaenger
+            stehen in jedem Build; wirksam werden sie nur in der APK fuer
+            GitHub, die die Installations-Berechtigung mitbringt.
+
+            Der Download-Manager des Systems meldet sich aus einem fremden
+            Prozess - deshalb exported. Der Empfaenger prueft, ob die
+            gemeldete Nummer die eigene ist.
+        -->
+        <receiver
+            android:name=".update.DownloadCompleteReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.DOWNLOAD_COMPLETE"/>
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false"/>
+        <receiver
+            android:name=".update.PackageReplacedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+
+        <!--
+            Benachrichtigungen anderer Apps als Aufgaben (docs/APP-EINGANG.md).
+
+            Android bindet diesen Dienst erst, wenn der User Neurohelp in den
+            Systemeinstellungen den Zugriff auf Benachrichtigungen gibt. Was
+            davon tatsaechlich gelesen wird, entscheidet er pro App in
+            Neurohelp. Alles bleibt auf dem Geraet.
+        -->
+        <service
+            android:name=".capture.CaptureListenerService"
+            android:label="Neurohelp"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -121,6 +181,15 @@
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
+        </intent>
+
+        <!-- Fuer die Auswahl "Welche Apps sollen Aufgaben liefern?": Ohne
+             das sieht Neurohelp ab Android 11 keine anderen Apps und kann
+             ihre Namen nicht anzeigen. Bewusst nur Apps mit Startsymbol,
+             nicht QUERY_ALL_PACKAGES. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
         </intent>
 
         <!-- Anruf starten (Konzept, Abschnitt 8, Schritt 6). -->

@@ -40,6 +40,36 @@ void main() {
       expect(content, contains('android.intent.category.BROWSABLE'));
     });
 
+    test('das Selbst-Update steckt nicht im Haupt-Manifest', () {
+      final content = manifest.readAsStringSync();
+
+      // Google Play lehnt Apps ab, die sich an Play vorbei installieren.
+      // Die Berechtigung gehört deshalb nur in die APK für GitHub
+      // (src/selfUpdate, eingebunden über NEUROHELP_SELF_UPDATE).
+      expect(
+        content,
+        isNot(contains('android.permission.REQUEST_INSTALL_PACKAGES')),
+      );
+      expect(content, isNot(contains('android.permission.QUERY_ALL_PACKAGES')));
+
+      final selfUpdate = File(
+        'android/app/src/selfUpdate/AndroidManifest.xml',
+      ).readAsStringSync();
+      expect(selfUpdate, contains('REQUEST_INSTALL_PACKAGES'));
+      expect(selfUpdate, contains('UPDATE_PACKAGES_WITHOUT_USER_ACTION'));
+    });
+
+    test('der Benachrichtigungs-Leser ist nur für das System bindbar', () {
+      final content = manifest.readAsStringSync();
+      expect(
+        content,
+        contains(
+          'android:permission="android.permission.'
+          'BIND_NOTIFICATION_LISTENER_SERVICE"',
+        ),
+      );
+    });
+
     test('fragt keine Berechtigungen, die die App nicht braucht', () {
       final content = manifest.readAsStringSync();
 

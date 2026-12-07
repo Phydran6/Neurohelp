@@ -1,0 +1,178 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:neurohelp/core/db/app_database.dart';
+import 'package:neurohelp/core/di/app_services.dart';
+import 'package:neurohelp/features/capture/domain/capture.dart';
+import 'package:neurohelp/features/home/presentation/main_menu_page.dart';
+import 'package:neurohelp/features/tasks/presentation/task_start_page.dart';
+import 'package:neurohelp/features/update/domain/app_updater.dart';
+import 'package:neurohelp/features/update/domain/update_status.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../support/fake_capture_bridge.dart';
+
+class _FakeUpdater extends NoAppUpdater {
+  _FakeUpdater(this.next);
+
+  UpdateStatus next;
+  int installs = 0;
+  final modes = <UpdateMode>[];
+
+  @override
+  Future<UpdateStatus> status() async => next;
+
+  @override
+  Future<UpdateStatus> check() async => next;
+
+  @override
+  Future<void> configure(UpdateMode mode) async => modes.add(mode);
+
+  @override
+  Future<UpdateStart> install() async {
+    installs++;
+    return UpdateStart.started;
+  }
+}
+
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfiNoIsolate;
+  });
+
+  late AppDatabase database;
+
+  setUp(() async {
+    database = await AppDatabase.open(path: inMemoryDatabasePath);
+  });
+
+  tearDown(() => database.close());
+
+  Future<void> pumpUntil(WidgetTester tester, Finder finder) async {
+    for (var attempt = 0; attempt < 40; attempt++) {
+      if (finder.evaluate().isNotEmpty) {
+        await tester.pumpAndSettle();
+        return;
+      }
+      await tester.pump(const Duration(milliseconds: 32));
+    }
+    fail('Nicht gefunden: $finder');
+  }
+
+  Future<void> pump(WidgetTester tester, AppServices services, Widget page) {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    return tester.pumpWidget(
+      AppScope(
+        services: services,
+        child: MaterialApp(home: page),
+      ),
+    );
+  }
+
+  group('Aufgaben aus anderen Apps', () {
+    testWidgets('ein Vorschlag wird mit einem Tipp zur Aufgabe', (
+      tester,
+    ) async {
+      final bridge = FakeCaptureBridge([
+        CapturedItem(
+          id: 'm1',
+          packageName: 'com.google.android.gm',
+          appLabel: 'Gmail',
+          title: 'Krankenkasse',
+          text: 'Bitte senden Sie uns die Bescheinigung',
+          postedAt: DateTime(2026, 12, 7),
+        ),
+      ]);
+      final services = AppServices.from(database, capture: bridge);
+      await services.settings.load();
+
+      await pump(tester, services, const TaskStartPage());
+      await pumpUntil(tester, find.byKey(const Key('task_suggestion_m1')));
+
+      // Der Historie-Check sagt „gefunden", nicht „nichts da".
+      expect(find.byKey(const Key('history_check_found')), findsOneWidget);
+      expect(find.byKey(const Key('task_suggestions_header')), findsOneWidget);
+
+      await tester.tap(
+        find.text('Krankenkasse: Bitte senden Sie uns die Bescheinigung'),
+      );
+      // Eine neue Aufgabe ohne Schritte geht ans Zerlegen.
+      await pumpUntil(tester, find.byKey(const Key('task_step_field')));
+      expect(bridge.stored, isEmpty);
+    });
+
+    testWidgets('ohne Lesen bleibt alles wie gehabt', (tester) async {
+      final services = AppServices.from(database);
+      await services.settings.load();
+      await pump(tester, services, const TaskStartPage());
+      await pumpUntil(tester, find.byKey(const Key('history_check_empty')));
+      expect(find.byKey(const Key('task_suggestions_header')), findsNothing);
+    });
+  });
+
+  group('Update-Hinweis im Menü', () {
+    testWidgets('„Nur Bescheid sagen": ruhiger Hinweis mit Knopf', (
+      tester,
+    ) async {
+      final updater = _FakeUpdater(
+        const UpdateStatus(
+          supported: true,
+          canChooseMode: true,
+          mode: UpdateMode.manual,
+          current: '0.2.1',
+          available: '0.3.0',
+        ),
+      );
+      final services = AppServices.from(database, updater: updater);
+      await services.settings.load();
+
+      await pump(tester, services, const MainMenuPage());
+      await pumpUntil(tester, find.byKey(const Key('update_banner')));
+      expect(find.textContaining('0.3.0'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('update_banner_install')));
+      await tester.pumpAndSettle();
+      expect(updater.installs, 1);
+    });
+
+    testWidgets('„Automatisch": kein Hinweis, das läuft von allein', (
+      tester,
+    ) async {
+      final services = AppServices.from(
+        database,
+        updater: _FakeUpdater(
+          const UpdateStatus(
+            supported: true,
+            canChooseMode: true,
+            current: '0.2.1',
+            available: '0.3.0',
+          ),
+        ),
+      );
+      await services.settings.load();
+      await pump(tester, services, const MainMenuPage());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('update_banner')), findsNothing);
+    });
+
+    testWidgets('ohne Update-Weg (Play, Tests) bleibt alles still', (
+      tester,
+    ) async {
+      final services = AppServices.from(database);
+      await services.settings.load();
+      await pump(tester, services, const MainMenuPage());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('update_banner')), findsNothing);
+    });
+  });
+
+  test('der Update-Modus übersteht einen Neustart', () async {
+    final services = AppServices.from(database);
+    expect((await services.settings.load()).updateMode, UpdateMode.auto);
+    await services.settings.setUpdateMode(UpdateMode.manual);
+    final again = AppServices.from(database);
+    expect((await again.settings.load()).updateMode, UpdateMode.manual);
+  });
+}

@@ -1,7 +1,11 @@
 import 'package:flutter/widgets.dart';
 
 import '../../features/calls/data/sqlite_call_repository.dart';
+import '../../features/calls/domain/call_companion.dart';
 import '../../features/calls/domain/call_launcher.dart';
+import '../../features/capture/domain/capture.dart';
+import '../../features/capture/domain/capture_inbox.dart';
+import '../../features/update/domain/app_updater.dart';
 import '../../features/appointments/data/sqlite_appointment_repository.dart';
 import '../../features/help/domain/help_service.dart';
 import '../../features/messages/data/sqlite_message_repository.dart';
@@ -56,6 +60,10 @@ class AppServices {
     required this.backup,
     required this.vault,
     required this.customAi,
+    required this.updater,
+    required this.companion,
+    required this.capture,
+    required this.captureInbox,
   });
 
   /// Baut die Dienste über einer geöffneten Datenbank auf.
@@ -74,8 +82,12 @@ class AppServices {
     OpenRouterAccount? openRouter,
     CustomEndpointAccount? customAi,
     BackupVault? vault,
+    AppUpdater updater = const NoAppUpdater(),
+    CallCompanion companion = const NoCallCompanion(),
+    CaptureBridge capture = const NoCaptureBridge(),
   }) {
     final history = SqliteHistoryRepository(database.raw, clock: clock);
+    final tasks = SqliteTaskRepository(database.raw, history, clock: clock);
     final aiClient = ai ?? const DisabledAiClient();
     final settings = SettingsController(
       SqliteSettingsRepository(database.raw, clock: clock),
@@ -91,7 +103,7 @@ class AppServices {
       database: database,
       history: history,
       settings: settings,
-      tasks: SqliteTaskRepository(database.raw, history, clock: clock),
+      tasks: tasks,
       messages: SqliteMessageRepository(database.raw, history, clock: clock),
       sender: sender,
       appointments: SqliteAppointmentRepository(
@@ -126,6 +138,10 @@ class AppServices {
       customAi:
           customAi ??
           CustomEndpointAccount(store: InMemoryCustomEndpointStore()),
+      updater: updater,
+      companion: companion,
+      capture: capture,
+      captureInbox: CaptureInbox(capture, tasks, history),
     );
   }
 
@@ -179,6 +195,18 @@ class AppServices {
   /// Wie [openRouter]: Die Abläufe fragen ihn nie, sie kennen nur [ai].
   final CustomEndpointAccount customAi;
 
+  /// Neue Versionen erkennen und anbieten (docs/UPDATES.md). In Tests und
+  /// in der Play-Version wirkungslos.
+  final AppUpdater updater;
+
+  /// Begleitung während des Anrufs – auf Android das Overlay. In Tests
+  /// wirkungslos.
+  final CallCompanion companion;
+
+  /// Benachrichtigungen anderer Apps als Aufgaben (docs/APP-EINGANG.md).
+  final CaptureBridge capture;
+  final CaptureInbox captureInbox;
+
   /// Räumt alles weg, was auf diesem Gerät liegt.
   ///
   /// Gehört zum Löschen des Kontos: Erst räumt das Backend auf, dann das
@@ -210,6 +238,10 @@ class AppServices {
     // Auch die Sicherung am Standardplatz. Sonst stünde nach "dieses Gerät
     // ist leergeräumt" die vollständige Historie weiter im Dateisystem.
     await vault.clear();
+
+    // Gelesene Benachrichtigungen und die Auswahl der Apps liegen in einem
+    // eigenen Speicher des nativen Teils – auch der gehört zu diesem Gerät.
+    await capture.wipe();
 
     // Neu lesen heißt: Standardwerte, und jede horchende Seite erfährt davon.
     await settings.load();

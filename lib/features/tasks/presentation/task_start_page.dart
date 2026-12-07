@@ -6,6 +6,8 @@ import '../../../core/di/app_services.dart';
 import '../../../core/history/domain/history_entry.dart';
 import '../../../shared/widgets/big_action_button.dart';
 import '../../../shared/widgets/history_check.dart';
+import '../../../core/logging/app_logger.dart';
+import '../../capture/domain/capture.dart';
 import '../../history/presentation/resume_entry.dart';
 import 'task_steps_page.dart';
 
@@ -23,6 +25,10 @@ class TaskStartPage extends StatefulWidget {
 
 class _TaskStartPageState extends State<TaskStartPage> {
   List<HistoryEntry> _open = const [];
+
+  /// Vorschläge aus anderen Apps (docs/APP-EINGANG.md). Leer, wenn das
+  /// Lesen aus ist – dann sieht man von alledem nichts.
+  List<CapturedItem> _suggestions = const [];
   HistoryCheckState _check = HistoryCheckState.running;
   bool _loaded = false;
 
@@ -33,14 +39,32 @@ class _TaskStartPageState extends State<TaskStartPage> {
   }
 
   Future<void> _load() async {
-    final open = await AppScope.of(
-      context,
-    ).history.openEntries(feature: HistoryFeature.task);
+    final services = AppScope.of(context);
+    // Erst abholen, was aus anderen Apps kam: Apps im Modus „gleich als
+    // Aufgabe" werden dabei zu Aufgaben und stehen dann unten bei den
+    // offenen. Ein Fehler hier darf den Historie-Check nie aufhalten.
+    var suggestions = const <CapturedItem>[];
+    try {
+      suggestions = await services.captureInbox.sync();
+    } on Exception catch (error, stackTrace) {
+      AppLogger.error(
+        'Vorschläge aus anderen Apps nicht lesbar',
+        scope: 'capture',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+    final open = await services.history.openEntries(
+      feature: HistoryFeature.task,
+    );
     if (!mounted) return;
     setState(() {
+      _suggestions = suggestions;
       _open = open;
       _loaded = true;
-      _check = open.isEmpty ? HistoryCheckState.empty : HistoryCheckState.found;
+      _check = open.isEmpty && suggestions.isEmpty
+          ? HistoryCheckState.empty
+          : HistoryCheckState.found;
     });
   }
 
@@ -66,6 +90,25 @@ class _TaskStartPageState extends State<TaskStartPage> {
     unawaited(_load());
   }
 
+  /// Ein Vorschlag wird eine Aufgabe – und geht gleich ans Zerlegen.
+  Future<void> _acceptSuggestion(CapturedItem item) async {
+    final services = AppScope.of(context);
+    final entryId = await services.captureInbox.accept(item);
+    final entry = await services.history.entryById(entryId);
+    if (!mounted || entry == null) return;
+    await _openExisting(entry);
+  }
+
+  Future<void> _dismissSuggestion(CapturedItem item) async {
+    setState(() {
+      _suggestions = [
+        for (final s in _suggestions)
+          if (s.id != item.id) s,
+      ];
+    });
+    await AppScope.of(context).captureInbox.dismiss(item);
+  }
+
   Future<void> _startNew() async {
     await Navigator.of(
       context,
@@ -84,20 +127,31 @@ class _TaskStartPageState extends State<TaskStartPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               HistoryCheckHeader(state: _check),
-              if (_open.isNotEmpty) ...[
+              if (_open.isNotEmpty || _suggestions.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Expanded(
-                  child: ListView.separated(
-                    itemCount: _open.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final entry = _open[index];
-                      return HistoryEntryTile(
-                        key: Key('task_open_${entry.id}'),
-                        entry: entry,
-                        onTap: () => _openExisting(entry),
-                      );
-                    },
+                  child: ListView(
+                    children: [
+                      if (_suggestions.isNotEmpty) ...[
+                        _SuggestionHeader(count: _suggestions.length),
+                        for (final item in _suggestions.take(20))
+                          _SuggestionTile(
+                            key: Key('task_suggestion_${item.id}'),
+                            item: item,
+                            onAccept: () => _acceptSuggestion(item),
+                            onDismiss: () => _dismissSuggestion(item),
+                          ),
+                        const SizedBox(height: 16),
+                      ],
+                      for (final entry in _open) ...[
+                        HistoryEntryTile(
+                          key: Key('task_open_${entry.id}'),
+                          entry: entry,
+                          onTap: () => _openExisting(entry),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                    ],
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -109,8 +163,76 @@ class _TaskStartPageState extends State<TaskStartPage> {
                 icon: Icons.add,
                 onPressed: _startNew,
               ),
-              if (_open.isEmpty) const Spacer(),
+              if (_open.isEmpty && _suggestions.isEmpty) const Spacer(),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SuggestionHeader extends StatelessWidget {
+  const _SuggestionHeader({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        count == 1
+            ? 'Aus deinen Apps kam etwas, das eine Aufgabe sein könnte:'
+            : 'Aus deinen Apps kamen $count Sachen, die Aufgaben sein könnten:',
+        key: const Key('task_suggestions_header'),
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+/// Ein Vorschlag: antippen macht eine Aufgabe daraus, wegwischen verwirft
+/// ihn. Ohne Zähler, ohne „ungelesen" – ein liegengebliebener Vorschlag ist
+/// kein Versäumnis.
+class _SuggestionTile extends StatelessWidget {
+  const _SuggestionTile({
+    required this.item,
+    required this.onAccept,
+    required this.onDismiss,
+    super.key,
+  });
+
+  final CapturedItem item;
+  final VoidCallback onAccept;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Dismissible(
+      key: ValueKey('dismiss_${item.id}'),
+      onDismissed: (_) => onDismiss(),
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        child: ListTile(
+          title: Text(
+            item.taskTitle(),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(
+            item.appLabel ?? item.packageName,
+            style: theme.textTheme.bodySmall,
+          ),
+          onTap: onAccept,
+          trailing: IconButton(
+            tooltip: 'Keine Aufgabe',
+            icon: const Icon(Icons.close),
+            onPressed: onDismiss,
           ),
         ),
       ),

@@ -18,6 +18,15 @@ val keystoreProperties = Properties().apply {
 }
 val hasReleaseSigning = keystorePropertiesFile.exists()
 
+// Selbst-Update ueber GitHub (siehe docs/UPDATES.md).
+//
+// Nur die APK fuer GitHub darf sich selbst aktualisieren. Das AAB fuer
+// Google Play baut ohne – Play verbietet Apps, die sich an Play vorbei
+// installieren (REQUEST_INSTALL_PACKAGES). Die Berechtigungen stehen deshalb
+// in einem eigenen Manifest, das nur mit NEUROHELP_SELF_UPDATE=true dazukommt
+// (release.yml setzt das fuer die APK).
+val selfUpdate = providers.environmentVariable("NEUROHELP_SELF_UPDATE").orNull == "true"
+
 android {
     namespace = "will.neurohelp.help"
     compileSdk = flutter.compileSdkVersion
@@ -47,6 +56,12 @@ android {
         }
     }
 
+    sourceSets {
+        if (selfUpdate) {
+            getByName("release").manifest.srcFile("src/selfUpdate/AndroidManifest.xml")
+        }
+    }
+
     buildTypes {
         release {
             // Ohne hinterlegten Keystore mit dem Debug-Schlüssel signieren,
@@ -71,4 +86,13 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Hintergrundarbeit, die auch bei geschlossener App und nach einem
+    // Neustart weiterlaeuft: Update-Pruefung und -Installation.
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
+    // Benachrichtigungen und MessagingStyle (Nachrichten aus WhatsApp & Co.
+    // lesen). Kommt ohnehin ueber Flutter mit, hier ausdruecklich.
+    implementation("androidx.core:core-ktx:1.13.1")
 }

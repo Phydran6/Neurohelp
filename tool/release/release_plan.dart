@@ -286,23 +286,33 @@ String updateReadmeLinks(
 /// fallen weg, Fettschrift verliert ihre Sternchen, und der Text wird auf
 /// [maxLength] gekürzt – Apple erlaubt 4000 Zeichen, Google 500.
 String storeNotes(String markdown, {required int maxLength}) {
-  final lines = <String>[];
+  // Absätze statt Zeilen: Im Changelog ist der Text bei 80 Zeichen
+  // umbrochen, im Store sähe das wie mitten im Satz abgerissen aus.
+  // Fortsetzungszeilen werden deshalb an ihren Punkt angehängt.
+  final blocks = <String>[];
+  var open = false;
   for (final raw in markdown.split('\n')) {
-    final line = raw.trimRight();
-    if (line.startsWith('#')) continue;
-    lines.add(
-      line
-          .replaceAll('**', '')
-          .replaceAll('`', '')
-          .replaceAllMapped(
-            RegExp(r'\[([^\]]+)\]\([^)]*\)'),
-            (m) => m.group(1)!,
-          )
-          .replaceFirst(RegExp(r'^- '), '• '),
-    );
+    final line = raw.trim();
+    if (line.startsWith('#') || line.isEmpty) {
+      open = false;
+      continue;
+    }
+    final clean = line
+        .replaceAll('**', '')
+        .replaceAll('`', '')
+        .replaceAllMapped(RegExp(r'\[([^\]]+)\]\([^)]*\)'), (m) => m.group(1)!);
+    if (clean.startsWith('- ')) {
+      blocks.add('• ${clean.substring(2)}');
+      open = true;
+    } else if (open && blocks.isNotEmpty) {
+      blocks[blocks.length - 1] = '${blocks.last} $clean';
+    } else {
+      blocks.add(clean);
+      open = true;
+    }
   }
 
-  var text = lines.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
+  var text = blocks.join('\n').trim();
   if (text.isEmpty) text = 'Kleinere Verbesserungen.';
   if (text.length <= maxLength) return text;
 

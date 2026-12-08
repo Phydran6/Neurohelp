@@ -103,10 +103,16 @@ jobs:
 
   build-ios:
     name: Build iOS (ohne Signing)
-    runs-on: macos-latest
+    # Xcode 27 gibt es bei GitHub nur ueber dieses Label, macos-latest hat
+    # noch Xcode 26. Apple nimmt ab April 2027 nur Builds mit dem
+    # iOS-27-SDK an (ITMS-90725). scripts/check_ios_sdk.sh prueft das.
+    runs-on: xcode-27
     needs: analyze
     steps:
       - uses: actions/checkout@v7
+
+      - name: iOS-SDK aktuell genug?
+        run: bash scripts/check_ios_sdk.sh
 
       - uses: subosito/flutter-action@v2
         with:

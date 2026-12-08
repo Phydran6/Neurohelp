@@ -68,7 +68,10 @@ jobs:
 
   ios:
     name: App Store
-    runs-on: macos-latest
+    # Xcode 27 gibt es bei GitHub nur ueber dieses Label, macos-latest hat
+    # noch Xcode 26. Apple nimmt ab April 2027 nur Builds mit dem
+    # iOS-27-SDK an (ITMS-90725). scripts/check_ios_sdk.sh prueft das.
+    runs-on: xcode-27
     if: inputs.target == 'ios'
     # Lehnt Apple einen Build bei der Verarbeitung ab (z.B. ITMS-90683),
     # erscheint er nie in der Build-Liste - und deliver wartet ohne Ende,
@@ -78,6 +81,9 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+
+      - name: iOS-SDK aktuell genug?
+        run: bash scripts/check_ios_sdk.sh
 
       # Der iOS-Weg geht direkt in den Store, ein TestFlight-Build ist nicht
       # nötig: Die Lane baut selbst und holt sich die Build-Nummer bei Apple.

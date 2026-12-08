@@ -134,7 +134,10 @@ jobs:
 
   ios:
     name: App Store / TestFlight
-    runs-on: macos-latest
+    # Xcode 27 gibt es bei GitHub nur ueber dieses Label, macos-latest hat
+    # noch Xcode 26. Apple nimmt ab April 2027 nur Builds mit dem
+    # iOS-27-SDK an (ITMS-90725). scripts/check_ios_sdk.sh prueft das.
+    runs-on: xcode-27
     # TestFlight braucht rund 10 Minuten, der Weg in den Store mit Einreichen
     # etwa 30. Lehnt Apple einen Build bei der Verarbeitung ab, wartet
     # deliver sonst bis zum 6-Stunden-Limit (siehe promote.yml).
@@ -150,6 +153,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: iOS-SDK aktuell genug?
+        run: bash scripts/check_ios_sdk.sh
 
       - name: Apple-Secrets vorhanden?
         id: gate

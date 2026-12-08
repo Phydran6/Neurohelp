@@ -53,6 +53,9 @@ tatsächlich passiert.
    atomaren Push
 4. **`release.yml` anstoßen** – ein Tag, den ein Workflow pusht, startet
    selbst keinen Workflow. Deshalb ruft auto-release ihn direkt auf
+5. **`deploy.yml` anstoßen** – aus demselben Grund greift dessen
+   `workflow_run`-Auslöser hier nicht. `release.yml` startet Deploy deshalb
+   am Ende selbst, aber nur, wenn auto-release ihn gestartet hat
 
 Wer den Changelog-Eintrag lieber selbst formuliert, schreibt ihn wie bisher
 unter `[Unreleased]` – er wird dann unverändert übernommen.

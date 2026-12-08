@@ -7,7 +7,8 @@ name: Release
 #       git tag v0.1.0 && git push origin v0.1.0
 #
 # Ergebnis: signiertes AAB + APK, iOS-IPA (falls Secrets gesetzt),
-# GitHub-Release mit den Changelog-Notizen zur Version.
+# GitHub-Release mit den Changelog-Notizen zur Version. Danach startet
+# deploy.yml (Play, App Store).
 
 on:
   push:
@@ -20,6 +21,8 @@ on:
 
 permissions:
   contents: write
+  # Zum Anstoßen von deploy.yml, siehe letzter Schritt.
+  actions: write
 
 env:
   FLUTTER_CHANNEL: stable
@@ -305,3 +308,18 @@ jobs:
             artifacts/android-release/*.apk
             artifacts/android-release/*.aab
             artifacts/ios-release/*.ipa
+
+      # Startet auto-release.yml diesen Ablauf, läuft er unter GITHUB_TOKEN.
+      # Auf solche Läufe startet GitHub keine weiteren Workflows – auch nicht
+      # deploy.yml über workflow_run. Ein workflow_dispatch ist die
+      # Ausnahme. Bei einem Tag von Hand greift workflow_run wie gewohnt,
+      # dann bleibt dieser Schritt aus, damit nichts doppelt hochgeladen wird.
+      - name: Deploy anstoßen
+        if: github.triggering_actor == 'github-actions[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" \
+            --ref "v$VERSION" -f target=both
+          echo "Deploy für v$VERSION angestoßen." >> "$GITHUB_STEP_SUMMARY"

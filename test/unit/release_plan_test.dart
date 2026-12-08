@@ -171,6 +171,13 @@ void main() {
       );
       expect(notes, '• Mails mit Code und Link');
 
+      final wrapped = storeNotes(
+        '### Added\n\n- **Erster Punkt** ist\n  umbrochen\n- Zweiter\n\n'
+        '### Fixed\n\n- Dritter',
+        maxLength: 500,
+      );
+      expect(wrapped, '• Erster Punkt ist umbrochen\n• Zweiter\n• Dritter');
+
       final long = storeNotes('- ${'a' * 600}', maxLength: 500);
       expect(long.length, lessThanOrEqualTo(500));
       expect(long, endsWith('…'));

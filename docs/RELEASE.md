@@ -86,7 +86,7 @@ deshalb voneinander abweichen.
 | 2 | `release.yml` | Android: signiertes AAB + APK bauen |
 | 3 | `release.yml` | iOS: signiertes IPA bauen (fastlane match) |
 | 4 | `release.yml` | GitHub-Release mit Artefakten und Notizen anlegen |
-| 5 | `deploy.yml` | AAB → Play Store Track `internal` |
+| 5 | `deploy.yml` | AAB + „Was ist neu" → Play-Track aus `PLAY_TRACK` (Standard `internal`) |
 | 6 | `deploy.yml` | IPA → App Store, zur Prüfung eingereicht und nach Freigabe automatisch veröffentlicht |
 
 ### iOS: direkt in den App Store
@@ -263,21 +263,47 @@ Wie die App selbst Updates findet: [UPDATES.md](UPDATES.md).
 
 ## Store-Promotion
 
-Von `internal` weiter in den geschlossenen Test bzw. Produktion:
-
-```bash
-cd android && fastlane promote_closed
-```
-
 Achtung API-Namen: `alpha` = geschlossener Test, `beta` = **offener** Test.
 Den offenen Test gibt es für neue private Konten erst nach dem Produktionszugriff.
 
-Soll jedes Release direkt im geschlossenen Test landen, die Repository-Variable
-`PLAY_TRACK=alpha` setzen (Standard: `internal`).
+Wohin jedes Release automatisch geht, bestimmt die Repository-Variable
+`PLAY_TRACK` (Settings → Secrets and variables → Actions → Variables):
 
-```bash
-cd android && fastlane promote_production
-```
+| `PLAY_TRACK` | Play Console | Wer bekommt es |
+|---|---|---|
+| `internal` (Standard) | Interner Test | bis zu 100 eingetragene Tester |
+| `alpha` | Geschlossener Test | Tester auf der Liste / Opt-in-Link |
+| `beta` | Offener Test | **alle**: im Play Store als „Early Access" |
+
+### Automatisch in „Early Access"
+
+Mit `PLAY_TRACK=beta` landet jeder Merge nach `main`, der ein Release
+auslöst, ohne Klick im offenen Test. Einmalig vorher, in der Play Console:
+
+1. **Produktionszugriff** muss da sein (privates Konto: erst nach dem
+   geschlossenen Test, siehe [RELEASE-CHECKLISTE.md](RELEASE-CHECKLISTE.md)).
+   Vorher gibt es den offenen Test nicht, und der Upload scheitert.
+2. **Testen → Offener Test**: Länder auswählen und einmal eine Version
+   veröffentlichen (oder `promote.yml` mit `step: open` – stuft die aktuelle
+   Version aus dem geschlossenen Test hoch).
+3. **Veröffentlichungsübersicht → Verwaltete Veröffentlichung aus.** Sonst
+   wartet jede geprüfte Version auf einen Klick auf „Veröffentlichen".
+4. Repository-Variable `PLAY_TRACK=beta` setzen.
+
+Google prüft jede Version, das dauert Stunden bis wenige Tage. Danach geht
+sie von selbst raus. Die Release-Notizen („Was ist neu") schreibt
+`deploy.yml` aus dem Changelog, gekürzt auf Googles 500 Zeichen.
+
+### Von Hand hochstufen
+
+`Actions → In den Store hochstufen → target: android`:
+
+| `step` | Fastlane-Lane | Weg |
+|---|---|---|
+| `closed` | `promote_closed` | internal → alpha |
+| `open` | `promote_open` | alpha → beta |
+| `production` | `promote_production` | `PLAY_TRACK` (alpha oder beta) → production, mit Rollout-Anteil |
+| `metadata` | `metadata_only` | nur Store-Texte und Bilder |
 
 ---
 

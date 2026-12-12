@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
+import 'app/startup.dart';
 import 'core/account/data/supabase_account_repository.dart';
 import 'core/account/data/unconfigured_account_repository.dart';
 import 'core/ai/ai_client.dart';
@@ -38,6 +39,25 @@ import 'features/messages/data/url_launcher_message_sender.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Scheitert der Start, sagt die App das – statt stumm auf dem Startbild
+  // stehen zu bleiben.
+  final services = await guardStartup(
+    _openServices,
+    onFailure: (error, stackTrace) =>
+        runApp(StartupFailureApp(error: error, stackTrace: stackTrace)),
+  );
+  if (services == null) return;
+
+  runApp(AppScope(services: services, child: const NeurohelpApp()));
+
+  // Nach dem ersten Bild, nicht davor: Updates sind nie so eilig, dass der
+  // Start darauf warten müsste.
+  unawaited(_startUpdates(services));
+}
+
+/// Alles, was vor dem ersten Bild stehen muss.
+Future<AppServices> _openServices() async {
   AppConfig.initFromEnvironment();
 
   // Die Datenbank ist das Rückgrat der App und wird vor dem ersten Bild
@@ -96,12 +116,7 @@ Future<void> main() async {
   // Einmal lesen, bevor das erste Bild steht: Danach kennen Startseite,
   // KI-Client und Sperre den gespeicherten Stand.
   await services.settings.load();
-
-  runApp(AppScope(services: services, child: const NeurohelpApp()));
-
-  // Nach dem ersten Bild, nicht davor: Updates sind nie so eilig, dass der
-  // Start darauf warten müsste.
-  unawaited(_startUpdates(services));
+  return services;
 }
 
 /// Plant die Update-Prüfung mit dem gespeicherten Modus und schaut einmal
@@ -183,10 +198,15 @@ OpenRouterAccount _sharedAccount(OpenRouterApi api) {
   return account;
 }
 
+const Duration _backendTimeout = Duration(seconds: 10);
+
 /// Baut die Verbindung zum Backend auf, oder liefert `null`.
 ///
 /// `null` ist kein Fehlerfall: Die App bleibt dann vollständig lokal
 /// benutzbar und sagt im Onboarding ruhig, dass es kein Konto gibt.
+///
+/// Wartet höchstens [_backendTimeout]: Ein Funkloch beim Öffnen darf den
+/// Start nicht aufhalten – lokal geht alles auch ohne Konto.
 Future<SupabaseClient?> _connectBackend() async {
   final config = AppConfig.instance;
   if (!config.hasBackend) return null;
@@ -202,9 +222,12 @@ Future<SupabaseClient?> _connectBackend() async {
       authOptions: const FlutterAuthClientOptions(
         authFlowType: AuthFlowType.implicit,
       ),
-    );
+    ).timeout(_backendTimeout);
     return supabase.client;
-  } on Exception catch (error, stackTrace) {
+  } on Object catch (error, stackTrace) {
+    // `Object`, nicht nur `Exception`: Auch ein Error aus dem Plugin (etwa
+    // eine ungültige Adresse) soll die App lokal weiterlaufen lassen statt
+    // den Start abzubrechen.
     AppLogger.error(
       'Backend nicht erreichbar – die App läuft lokal weiter',
       scope: 'backend',

@@ -43,6 +43,11 @@ je Version und nicht mehr.
    `USER_ACTION_NOT_REQUIRED`: Hat die App sich selbst installiert, läuft das
    Update still durch. Danach meldet eine Benachrichtigung „Neurohelp ist
    aktualisiert"
+6. **Nie mitten in der Benutzung.** Android beendet die App, wenn es sie
+   ersetzt – von außen sieht das aus wie ein Absturz. Ein stilles Update
+   wartet deshalb, solange Neurohelp auf dem Bildschirm ist, und versucht es
+   später erneut (nach 10, 20, 30 … Minuten). Hat der User selbst auf
+   „Jetzt aktualisieren" getippt, wird sofort eingespielt
 
 ### Einmalig nötig
 

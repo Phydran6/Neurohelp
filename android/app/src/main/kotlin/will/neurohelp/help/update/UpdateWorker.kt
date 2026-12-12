@@ -88,6 +88,15 @@ class InstallWorker(context: Context, params: WorkerParameters) :
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val id = inputData.getLong(KEY_DOWNLOAD_ID, -1)
         if (id < 0) return@withContext Result.failure()
+
+        // Android beendet die App, wenn es sie ersetzt. Ein stilles Update
+        // waehrend der Benutzung sah deshalb aus wie ein Absturz: Neurohelp
+        // war ploetzlich weg, ohne ein Wort. Also warten, bis die App im
+        // Hintergrund liegt. Hat der User selbst auf "Jetzt aktualisieren"
+        // getippt, weiss er, was kommt - dann sofort.
+        val interactive = SelfUpdate.prefs(applicationContext).getBoolean("interactive", true)
+        if (!interactive && AppVisibility.isVisible) return@withContext Result.retry()
+
         try {
             SelfUpdate.install(applicationContext, id)
             Result.success()

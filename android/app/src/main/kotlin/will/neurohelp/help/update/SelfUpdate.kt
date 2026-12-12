@@ -17,6 +17,7 @@ import android.os.Environment
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -329,8 +330,20 @@ object SelfUpdate {
         if (p.getString("state", STATE_IDLE) == STATE_DOWNLOADING &&
             p.getString("downloadVersion", null) == release.version
         ) {
-            val (_, _, status) = downloadProgress(context, p.getLong("downloadId", -1))
-            if (status != null && status != DownloadManager.STATUS_FAILED) return
+            val downloadId = p.getLong("downloadId", -1)
+            val (_, _, status) = downloadProgress(context, downloadId)
+            if (status != null && status != DownloadManager.STATUS_FAILED) {
+                // Ein stilles Update wartet noch darauf, dass die App in den
+                // Hintergrund geht. Tippt der User jetzt selbst, will er es
+                // sofort – also nicht mehr warten.
+                if (interactive) {
+                    p.edit().putBoolean("interactive", true).apply()
+                    if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                        onDownloadFinished(context, downloadId)
+                    }
+                }
+                return
+            }
         }
 
         val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
@@ -396,6 +409,10 @@ object SelfUpdate {
 
         val request = OneTimeWorkRequestBuilder<InstallWorker>()
             .setInputData(workDataOf(InstallWorker.KEY_DOWNLOAD_ID to id))
+            // Ein stilles Update wartet, solange Neurohelp offen ist
+            // ([InstallWorker]). Danach wird nach 10, 20, 30 ... Minuten
+            // wieder nachgesehen.
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.MINUTES)
             .build()
         WorkManager.getInstance(context)
             .enqueueUniqueWork(WORK_INSTALL, ExistingWorkPolicy.REPLACE, request)

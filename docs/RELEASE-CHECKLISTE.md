@@ -51,8 +51,9 @@ dürfen nicht zwischendurch austreten.
 
 Vorgehen:
 
-1. Play Console → **Testen → Geschlossener Test** → Track `beta` (den
-   bespielt [promote.yml](../.github/workflows/promote.yml) mit `step: beta`)
+1. Play Console → **Testen → Geschlossener Test** → API-Track `alpha` (den
+   bespielt [promote.yml](../.github/workflows/promote.yml) mit `step: closed`,
+   oder automatisch mit der Repository-Variable `PLAY_TRACK=alpha`)
 2. E-Mail-Liste mit den 12 Konten anlegen
 3. Opt-in-Link verschicken, bestätigen lassen, dass alle beigetreten sind
 4. 14 Tage laufen lassen
@@ -160,11 +161,14 @@ Die billigste Lösung ohne eigene Infrastruktur:
 ### A7. Der Weg nach oben
 
 ```
-internal  →  beta (geschlossener Test)  →  production
+internal  →  alpha (geschlossener Test)  →  beta (offener Test, „Early Access")  →  production
 ```
 
-- `Actions → In den Store hochstufen → target: android, step: beta`
-- nach der Testphase: `step: production`, `rollout: 0.2`
+- `Actions → In den Store hochstufen → target: android, step: closed`
+- nach dem Produktionszugriff: `step: open`, danach `PLAY_TRACK=beta` setzen –
+  dann landet jedes Release von selbst in „Early Access"
+  (siehe [RELEASE.md](RELEASE.md), „Automatisch in Early Access")
+- in die Produktion: `step: production`, `rollout: 0.2`
 
 Der Rollout-Anteil ist Absicht: Google liefert zunächst nur an einen Teil der
 Geräte aus. Fällt etwas auf, lässt sich das anhalten, bevor es alle trifft.

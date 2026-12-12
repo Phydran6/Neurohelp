@@ -2,12 +2,13 @@ name: In den Store hochstufen
 
 # Der letzte Schritt, und bewusst der einzige, den ein Mensch startet.
 #
-# `deploy.yml` schickt jeden Release automatisch an die Tester-Kanäle –
-# Play-Track „internal" und TestFlight. Von dort weiter in die
-# Öffentlichkeit passiert **nie** von selbst: Ein versehentlich getaggter
-# Commit soll nicht im Store landen.
+# `deploy.yml` schickt jeden Release automatisch in den Play-Track aus
+# vars.PLAY_TRACK (Standard „internal") und an Apple. In die Produktion geht
+# es bei Google **nie** von selbst: Ein versehentlich getaggter Commit soll
+# nicht bei allen landen.
 #
-# Reihenfolge bei Google: internal → beta (closed testing) → production.
+# Track-Namen der Play-API: internal → alpha (geschlossener Test)
+# → beta (offener Test, „Early Access") → production.
 # Die Zwischenstufe ist bei neuen Entwicklerkonten Pflicht, siehe
 # docs/RELEASE-CHECKLISTE.md.
 
@@ -23,9 +24,12 @@ on:
       step:
         description: "Android: welcher Schritt"
         required: true
-        default: beta
+        default: closed
         type: choice
-        options: [beta, production, metadata]
+        # closed:     internal -> alpha (geschlossener Test)
+        # open:       alpha    -> beta  (offener Test = „Early Access")
+        # production: aus vars.PLAY_TRACK (alpha oder beta) in die Produktion
+        options: [closed, open, production, metadata]
       rollout:
         description: "Android-Produktion: Anteil der Geräte (0.2 = 20 %)"
         required: false
@@ -56,13 +60,24 @@ jobs:
           echo "$PLAY_JSON" > android/play-service-account.json
 
       - name: Hochstufen
+        env:
+          STEP: ${{ inputs.step }}
+          ROLLOUT: ${{ inputs.rollout }}
+          PLAY_TRACK: ${{ vars.PLAY_TRACK || 'alpha' }}
         run: |
           cd android
-          gem install fastlane --no-document
+          # Wie in deploy.yml: Das Gem-Verzeichnis gehoert auf Ubuntu root.
+          sudo gem install fastlane --no-document
 
-          case "${{ inputs.step }}" in
-            beta)       fastlane promote_beta ;;
-            production) fastlane promote_production rollout:"${{ inputs.rollout }}" ;;
+          # Produktion kommt aus dem Track, in den deploy.yml die Releases
+          # legt. Aus "internal" geht es nicht direkt in die Produktion.
+          from="$PLAY_TRACK"
+          if [ "$from" = "internal" ]; then from=alpha; fi
+
+          case "$STEP" in
+            closed)     fastlane promote_closed ;;
+            open)       fastlane promote_open ;;
+            production) fastlane promote_production rollout:"$ROLLOUT" from:"$from" ;;
             metadata)   fastlane metadata_only ;;
           esac
 

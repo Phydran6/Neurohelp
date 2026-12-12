@@ -7,6 +7,19 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Wenn die App nicht starten kann, sagt sie das jetzt.** Bisher blieb sie
+  in dem Fall stumm auf dem Startbild stehen. Jetzt kommt eine ruhige
+  Meldung mit Details zum Kopieren und dem Weg, wie du dich melden kannst.
+  Ist das Konto-Backend beim Öffnen nicht erreichbar, startet die App nach
+  spätestens zehn Sekunden ohne Konto, statt zu warten
+- **Automatische Updates beenden die App nicht mehr mitten in der
+  Benutzung** (Android). Bisher konnte Neurohelp kurz nach dem Öffnen ohne
+  Meldung verschwinden, weil Android die App beim Einspielen beendet. Ein
+  stilles Update wartet jetzt, bis die App im Hintergrund ist. Wer selbst auf
+  „Jetzt aktualisieren“ tippt, bekommt es sofort
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/config/app_version.dart';
 import '../../../core/di/app_services.dart';
 import '../../../core/logging/app_logger.dart';
+import '../../../shared/widgets/diagnostics_export.dart';
 import '../../../shared/widgets/support_contact.dart';
 import '../../../shared/widgets/text_context_menu.dart';
 import '../../onboarding/domain/intro_slides.dart';
@@ -86,6 +87,7 @@ class _HelpPageState extends State<HelpPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final services = AppScope.of(context);
     final info = AboutInfo(
       version: widget.version,
       buildNumber: widget.buildNumber,
@@ -180,6 +182,15 @@ class _HelpPageState extends State<HelpPage> {
               title: 'Deine Frage steht nicht dabei?',
               subject: 'Neurohelp – Frage oder Problem',
             ),
+            // Direkt unter dem Kontakt: Wer etwas meldet, hat das Protokoll
+            // gleich zur Hand.
+            if (services.diagnostics.isAvailable) ...[
+              const SizedBox(height: 32),
+              DiagnosticsExport(
+                log: services.diagnostics,
+                files: services.files,
+              ),
+            ],
             const SizedBox(height: 32),
             Text('Über die App', style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),

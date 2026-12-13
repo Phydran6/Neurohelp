@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/config/app_version.dart';
+import '../core/files/file_saver.dart';
 import '../core/logging/app_logger.dart';
+import '../core/logging/diagnostics_log.dart';
 import '../core/theme/app_theme.dart';
+import '../shared/widgets/diagnostics_export.dart';
 import '../shared/widgets/error_details.dart';
 import '../shared/widgets/support_contact.dart';
 import 'app.dart';
@@ -59,11 +62,18 @@ class StartupFailureApp extends StatelessWidget {
   const StartupFailureApp({
     required this.error,
     required this.stackTrace,
+    this.diagnostics = const NoDiagnosticsLog(),
+    this.files = const NoFileSaver(),
     super.key,
   });
 
   final Object error;
   final StackTrace stackTrace;
+
+  /// Das Fehlerprotokoll – hier besonders wichtig, weil darin steht, was vor
+  /// dem Fehler passiert ist.
+  final DiagnosticsLog diagnostics;
+  final FileSaver files;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +87,8 @@ class StartupFailureApp extends StatelessWidget {
       locale: appLocale,
       home: _StartupFailurePage(
         technical: describeStartupFailure(error, stackTrace),
+        diagnostics: diagnostics,
+        files: files,
       ),
     );
   }
@@ -103,9 +115,15 @@ String describeStartupFailure(Object error, StackTrace stackTrace) {
 }
 
 class _StartupFailurePage extends StatelessWidget {
-  const _StartupFailurePage({required this.technical});
+  const _StartupFailurePage({
+    required this.technical,
+    required this.diagnostics,
+    required this.files,
+  });
 
   final String technical;
+  final DiagnosticsLog diagnostics;
+  final FileSaver files;
 
   @override
   Widget build(BuildContext context) {
@@ -143,6 +161,14 @@ class _StartupFailurePage extends StatelessWidget {
               subject: 'Neurohelp startet nicht',
               context_: technical,
             ),
+            if (diagnostics.isAvailable) ...[
+              const SizedBox(height: 24),
+              DiagnosticsExport(
+                log: diagnostics,
+                files: files,
+                showClear: false,
+              ),
+            ],
           ],
         ),
       ),

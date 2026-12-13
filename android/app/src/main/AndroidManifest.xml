@@ -35,10 +35,14 @@
         muessen. WAS gesichert wird, steht in den beiden XML-Dateien, und das
         ist ausschliesslich die Sicherungsdatei der App. Datenbank,
         Einstellungen und Schluesselbund bleiben draussen.
+
+        Die eigene Application-Klasse (statt der Flutter-Vorgabe) gibt es
+        nur fuer das Fehlerprotokoll: Sie laeuft vor allem anderen und
+        faengt auch Abstuerze, bevor Flutter steht (docs/DIAGNOSE.md).
     -->
     <application
         android:label="Neurohelp"
-        android:name="${applicationName}"
+        android:name=".NeurohelpApplication"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"

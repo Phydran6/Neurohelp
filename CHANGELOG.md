@@ -7,6 +7,18 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Fehlerprotokoll** (Android). Neurohelp schreibt jetzt auf dem Gerät mit,
+  was technisch passiert: Startschritte, Fehler, Abstürze und warum Android
+  die App zuletzt beendet hat. Das klappt auch dann, wenn die App abstürzt,
+  bevor sie etwas anzeigt. Weitergeben kannst du es unter Hilfe →
+  Fehlerprotokoll oder direkt auf der Meldung, wenn der Start scheitert. Wer
+  sich auskennt, findet die Datei auch unter
+  `Android/data/will.neurohelp.help/files/Protokoll/`. Keine Inhalte aus
+  Aufgaben oder Nachrichten, und nichts verlässt das Gerät, solange du es
+  nicht selbst teilst
+
 ### Fixed
 
 - **Wenn die App nicht starten kann, sagt sie das jetzt.** Bisher blieb sie

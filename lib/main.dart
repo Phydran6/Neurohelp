@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -26,6 +27,7 @@ import 'core/di/app_services.dart';
 import 'core/files/file_opener.dart';
 import 'core/files/file_saver.dart';
 import 'core/logging/app_logger.dart';
+import 'core/logging/diagnostics_log.dart';
 import 'core/security/data/device_app_lock.dart';
 import 'features/calls/data/android_overlay_companion.dart';
 import 'features/calls/data/url_launcher_call_launcher.dart';
@@ -37,33 +39,86 @@ import 'features/update/data/app_store_updater.dart';
 import 'features/update/domain/app_updater.dart';
 import 'features/messages/data/url_launcher_message_sender.dart';
 
+/// Das Fehlerprotokoll auf dem Gerät (docs/DIAGNOSE.md). Nur Android hat
+/// eins; auf iOS gibt es dafür die Absturzberichte von Apple.
+final DiagnosticsLog _diagnostics = Platform.isAndroid
+    ? const AndroidDiagnosticsLog()
+    : const NoDiagnosticsLog();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Als Erstes: Ab hier landet jeder Schritt und jeder Fehler im Protokoll.
+  AppLogger.attach(_diagnostics);
+  _catchUnhandledErrors();
+  AppLogger.info('Flutter läuft, Start beginnt', scope: 'start');
 
   // Scheitert der Start, sagt die App das – statt stumm auf dem Startbild
   // stehen zu bleiben.
   final services = await guardStartup(
     _openServices,
-    onFailure: (error, stackTrace) =>
-        runApp(StartupFailureApp(error: error, stackTrace: stackTrace)),
+    onFailure: (error, stackTrace) => runApp(
+      StartupFailureApp(
+        error: error,
+        stackTrace: stackTrace,
+        diagnostics: _diagnostics,
+        files: const ShareFileSaver(),
+      ),
+    ),
   );
   if (services == null) return;
 
   runApp(AppScope(services: services, child: const NeurohelpApp()));
+  AppLogger.info('Erstes Bild angefordert', scope: 'start');
 
   // Nach dem ersten Bild, nicht davor: Updates sind nie so eilig, dass der
   // Start darauf warten müsste.
   unawaited(_startUpdates(services));
 }
 
+/// Fehler, die niemand abfängt, kommen ins Protokoll. Die übliche
+/// Behandlung von Flutter bleibt dahinter bestehen.
+void _catchUnhandledErrors() {
+  final presentError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    AppLogger.error(
+      'Fehler in der Oberfläche',
+      scope: 'flutter',
+      error: details.exception,
+      stackTrace: details.stack,
+    );
+    presentError?.call(details);
+  };
+
+  PlatformDispatcher.instance.onError = (error, stackTrace) {
+    AppLogger.error(
+      'Unbehandelter Fehler',
+      scope: 'dart',
+      error: error,
+      stackTrace: stackTrace,
+    );
+    // false: Flutter behandelt ihn danach wie bisher.
+    return false;
+  };
+}
+
 /// Alles, was vor dem ersten Bild stehen muss.
+///
+/// Jeder Schritt steht im Fehlerprotokoll. Bleibt der Start hängen, zeigt
+/// die letzte Zeile, wo.
 Future<AppServices> _openServices() async {
   AppConfig.initFromEnvironment();
 
   // Die Datenbank ist das Rückgrat der App und wird vor dem ersten Bild
   // geöffnet – ohne Historie kann kein Feature starten.
+  AppLogger.info('Datenbank wird geöffnet', scope: 'start');
   final database = await AppDatabase.open();
+  AppLogger.info('Backend wird verbunden', scope: 'start');
   final client = await _connectBackend();
+  AppLogger.info(
+    client == null ? 'Ohne Backend, lokal' : 'Backend verbunden',
+    scope: 'start',
+  );
 
   // Der eigene KI-Zugang des Users, falls einer auf dem Gerät liegt
   // (Konzept, Abschnitt 17a). Er wird gleich gelesen – vor dem ersten Bild,
@@ -73,6 +128,7 @@ Future<AppServices> _openServices() async {
     store: const SecureOpenRouterKeyStore(),
     api: openRouterApi,
   );
+  AppLogger.info('Gespeicherte KI-Zugänge werden gelesen', scope: 'start');
   await openRouter.load();
 
   // Der selbst eingetragene Zugang – OpenWebUI im Heimnetz, ein Konto bei
@@ -104,6 +160,7 @@ Future<AppServices> _openServices() async {
     capture: Platform.isAndroid
         ? const AndroidCaptureBridge()
         : const NoCaptureBridge(),
+    diagnostics: _diagnostics,
     // Der Schalter kommt gleich aus den Einstellungen. Bis dahin gilt: aus.
     ai: _buildAi(
       backend: client,
@@ -115,6 +172,7 @@ Future<AppServices> _openServices() async {
 
   // Einmal lesen, bevor das erste Bild steht: Danach kennen Startseite,
   // KI-Client und Sperre den gespeicherten Stand.
+  AppLogger.info('Einstellungen werden gelesen', scope: 'start');
   await services.settings.load();
   return services;
 }

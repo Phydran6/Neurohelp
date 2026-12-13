@@ -27,6 +27,9 @@ end
 # Ziel-Track und Status kommen aus der CI (Repository-Variablen
 # PLAY_TRACK / PLAY_RELEASE_STATUS, siehe deploy.yml).
 #
+# Fruehzugriff ("Early Access") im Play Store = offener Test = Track "beta".
+# Soll jedes Release dort von selbst landen: PLAY_TRACK=beta.
+#
 # Status "completed" = sofort an die Tester ausgerollt.
 # Status "draft"     = liegt nur als Entwurf in der Console. Pflicht, solange
 #                      die App noch "Entwurf" ist (vor dem allerersten
@@ -35,11 +38,16 @@ end
 
 platform :android do
   desc "AAB in den Play-Track hochladen (Standard: internal, completed)"
+  #
+  # Mit "Was ist neu" (changelogs/default.txt), sonst ohne Store-Texte: Im
+  # offenen Test sieht jeder im Play Store, was sich geaendert hat. Den Text
+  # schreibt deploy.yml vorher frisch aus dem CHANGELOG.
   lane :upload do
     upload_to_play_store(
       track: ENV.fetch("PLAY_TRACK", "internal"),
       aab: AAB_PATH,
       **metadata_off,
+      skip_upload_changelogs: false,
       release_status: ENV.fetch("PLAY_RELEASE_STATUS", "completed"),
     )
   end
@@ -59,17 +67,34 @@ platform :android do
     )
   end
 
-  desc "Vom geschlossenen Test (alpha) in die Produktion hochstufen"
+  desc "Vom geschlossenen (alpha) in den offenen Test (beta) hochstufen"
+  #
+  # Offener Test = "Early Access" im Play Store. Fuer neue private Konten erst
+  # nach dem Produktionszugriff freigeschaltet.
+  lane :promote_open do
+    upload_to_play_store(
+      track: "alpha",
+      track_promote_to: "beta",
+      skip_upload_aab: true,
+      **metadata_off,
+    )
+  end
+
+  desc "Vom Test-Track (Standard: alpha) in die Produktion hochstufen"
   #
   # Der letzte Schritt vor der Oeffentlichkeit. `rollout` ist Absicht: Google
   # liefert die Version zunaechst nur an einen Teil der Geraete aus. Faellt
   # etwas auf, laesst sich das in der Console anhalten, bevor es alle trifft.
   # Den Anteil hochzudrehen ist ein Klick - ein Rueckruf ist es nicht.
+  #
+  # `from`: der Track, aus dem hochgestuft wird. Landen die Releases schon im
+  # offenen Test (PLAY_TRACK=beta), kommt die Version von dort.
   lane :promote_production do |options|
     rollout = (options[:rollout] || "0.2").to_s
+    from = (options[:from] || "alpha").to_s
 
     upload_to_play_store(
-      track: "alpha",
+      track: from,
       track_promote_to: "production",
       rollout: rollout,
       skip_upload_aab: true,

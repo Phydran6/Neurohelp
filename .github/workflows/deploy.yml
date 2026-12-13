@@ -2,6 +2,8 @@ name: Deploy
 
 # Verteilung:
 #   Android -> Google Play, Track aus vars.PLAY_TRACK (Standard "internal").
+#              PLAY_TRACK=beta: jedes Release geht in den offenen Test und
+#              steht damit im Play Store unter „Early Access".
 #              Die öffentliche Android-Version kommt über GitHub – die App
 #              findet sie dort selbst und aktualisiert sich.
 #   iOS     -> direkt zur App-Store-Prüfung und nach der Freigabe von Apple
@@ -113,6 +115,7 @@ jobs:
           # Repository-Variablen (Settings → Secrets and variables → Actions
           # → Variables). Ohne Angabe: internal + completed.
           #   PLAY_TRACK: internal | alpha (geschlossener Test)
+          #               | beta (offener Test = „Early Access" im Play Store)
           #   PLAY_RELEASE_STATUS: completed | draft
           PLAY_TRACK: ${{ vars.PLAY_TRACK || 'internal' }}
           PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
@@ -125,6 +128,15 @@ jobs:
             --dart-define=OPENROUTER_SHARED_KEY="$OPENROUTER_SHARED_KEY" \
             --dart-define=APP_VERSION="$version" \
             --dart-define=APP_BUILD_NUMBER="${{ github.run_number }}"
+
+          # "Was ist neu" fuer Play frisch aus dem Changelog, wie bei iOS. Die
+          # eingecheckte Datei kann von einem Tag von Hand stammen oder zu
+          # lang sein. Google nimmt hoechstens 500 Zeichen, 480 lassen Luft
+          # fuer den Zeilenumbruch am Ende.
+          dart run tool/release.dart notes "$version" 480 \
+            > android/fastlane/metadata/android/de-DE/changelogs/default.txt
+          wc -m android/fastlane/metadata/android/de-DE/changelogs/default.txt
+
           cd android
           # Auf dem Ubuntu-Runner gehoert das Gem-Verzeichnis root – ohne sudo
           # bricht die Installation mit Gem::FilePermissionError ab. (Der

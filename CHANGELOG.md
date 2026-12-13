@@ -19,6 +19,8 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
   Aufgaben oder Nachrichten, und nichts verlässt das Gerät, solange du es
   nicht selbst teilst
 
+## [0.3.1] - 2026-12-12
+
 ### Fixed
 
 - **Wenn die App nicht starten kann, sagt sie das jetzt.** Bisher blieb sie
@@ -732,7 +734,8 @@ Phase 1 der Bau-Reihenfolge: Projekt-Setup Flutter + GitHub Actions
 - Issue- und Pull-Request-Vorlagen, Dependabot für pub, GitHub Actions und Gradle
 - MIT-Lizenz
 
-[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.2.0

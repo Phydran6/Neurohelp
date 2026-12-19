@@ -48,6 +48,33 @@ adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 &&
 if grep -q "kommt gerade nicht in Gang" "$out/$name-window.xml" 2>/dev/null; then
   echo "::error::$name: Der Start ist im Dart-Teil gescheitert (Fehlerbildschirm)"
   failed=1
+  # „Details“ aufklappen und den Fehlertext ins Log schreiben – ohne ihn
+  # bleibt nur das Bildschirmfoto.
+  center=$(python3 - "$out/$name-window.xml" <<'PY'
+import re, sys
+xml = open(sys.argv[1], encoding="utf-8").read()
+for node in re.findall(r"<node [^>]*>", xml):
+    if 'content-desc="Details' in node:
+        x1, y1, x2, y2 = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node).groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+)
+  if [ -n "$center" ]; then
+    adb shell input tap $center
+    sleep 3
+    adb exec-out screencap -p > "$out/$name-details.png"
+    adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 &&
+      adb pull /sdcard/window.xml "$out/$name-details.xml" >/dev/null 2>&1
+    echo "::group::$name – Details vom Fehlerbildschirm"
+    python3 - "$out/$name-details.xml" <<'PY'
+import html, re, sys
+xml = open(sys.argv[1], encoding="utf-8").read()
+for value in re.findall(r'(?:text|content-desc)="([^"]+)"', xml):
+    print(html.unescape(value))
+PY
+    echo "::endgroup::"
+  fi
 fi
 
 if [ "$failed" -ne 0 ]; then

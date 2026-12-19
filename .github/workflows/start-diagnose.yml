@@ -1,0 +1,54 @@
+# Voruebergehend: Startet die veroeffentlichten APKs auf einem Emulator und
+# sammelt logcat, um den stummen Start-Abbruch auf Android zu finden.
+name: Start-Diagnose
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - .github/workflows/start-diagnose.yml
+      - tool/ci/android_start_check.sh
+  workflow_dispatch:
+
+jobs:
+  released:
+    name: Veröffentlichte APKs (API ${{ matrix.api }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: KVM freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: APKs laden
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.3.1 -p 'Neurohelp-0.3.1-android.apk' -O new.apk
+          gh release download v0.2.1 -p 'Neurohelp-0.2.1-android.apk' -O old.apk
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            OUT=start-check bash tool/ci/android_start_check.sh fresh-0.3.1 new.apk
+            OUT=start-check bash tool/ci/android_start_check.sh fresh-0.2.1 old.apk
+            OUT=start-check bash tool/ci/android_start_check.sh update-0.2.1-0.3.1 new.apk old.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: start-check-api${{ matrix.api }}
+          path: start-check

@@ -7,6 +7,8 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-19
+
 ### Fixed
 
 - **Neurohelp startet auf Android wieder.** Seit 0.3.0 ist die App auf jedem
@@ -733,7 +735,8 @@ Phase 1 der Bau-Reihenfolge: Projekt-Setup Flutter + GitHub Actions
 - Issue- und Pull-Request-Vorlagen, Dependabot für pub, GitHub Actions und Gradle
 - MIT-Lizenz
 
-[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.2.1

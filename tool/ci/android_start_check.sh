@@ -1,57 +1,61 @@
 #!/usr/bin/env bash
-# Startet eine APK auf dem Emulator und prueft, ob Neurohelp nach dem Start
-# noch laeuft. Schreibt logcat und ein Bildschirmfoto nach $OUT.
+# Installiert eine APK auf dem laufenden Emulator, startet Neurohelp und
+# prueft, ob die App den Start ueberlebt.
 #
-#   android_start_check.sh <name> <apk> [vorherige-apk]
+#   android_start_check.sh <name> <apk>
 #
-# Mit vorheriger APK wird erst diese installiert und einmal gestartet, dann
-# die neue drueber installiert – so wie ein Update beim User.
+# Anlass: 0.3.0 und 0.3.1 stuerzten im Release-Build sofort beim Start ab
+# (R8 hatte einen Konstruktor entfernt, den WorkManager braucht). Kein
+# Unit-Test und kein Debug-Build hat das gesehen – nur ein echter Start des
+# Release-Builds zeigt es. logcat und ein Bildschirmfoto landen in $OUT.
 set -uo pipefail
 
 name=$1
 apk=$2
-previous=${3:-}
 pkg=will.neurohelp.help
 out=${OUT:-start-check}
+wait_seconds=${WAIT_SECONDS:-40}
 mkdir -p "$out"
 
-launch() {
-  adb shell am force-stop "$pkg" >/dev/null 2>&1 || true
-  adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-}
-
 adb uninstall "$pkg" >/dev/null 2>&1 || true
+adb install -r "$apk" || { echo "::error::$name: APK liess sich nicht installieren"; exit 1; }
 adb logcat -c
+adb logcat -b crash -c 2>/dev/null || true
 
-if [ -n "$previous" ]; then
-  adb install -r "$previous"
-  launch
-  sleep 25
-  adb shell input keyevent KEYCODE_HOME
-  sleep 2
-fi
+adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 >/dev/null
+sleep "$wait_seconds"
 
-adb install -r "$apk"
-adb logcat -c
-launch
-sleep 45
-
-pid=$(adb shell pidof "$pkg" | tr -d '\r')
 adb exec-out screencap -p > "$out/$name.png"
 adb logcat -d -v threadtime > "$out/$name-logcat.txt"
 adb logcat -d -b crash -v threadtime > "$out/$name-crash.txt" 2>/dev/null || true
 
-echo "::group::$name – Absturzpuffer"
-cat "$out/$name-crash.txt"
-echo "::endgroup::"
-echo "::group::$name – auffaellige Zeilen"
-grep -E "AndroidRuntime|FATAL|F DEBUG|flutter|Neurohelp|neurohelp|ActivityManager: (Process|Start proc|Killing)|ActivityTaskManager: (START|Displayed)|DartVM|libapp|E/|W/System.err|crash" "$out/$name-logcat.txt" | grep -v ' V ' | tail -400
-echo "::endgroup::"
+failed=0
 
-if [ -n "$pid" ]; then
-  echo "$name: Prozess laeuft (pid $pid)"
-  echo "$name=running" >> "$out/result.txt"
-else
-  echo "::error::$name: Neurohelp laeuft 45 Sekunden nach dem Start nicht mehr"
-  echo "$name=dead" >> "$out/result.txt"
+# Ein Absturz im Java/Kotlin-Teil oder im Flutter-Kern. Zaehlt auch, wenn
+# Android den Prozess danach von selbst wieder hochgefahren hat.
+if grep -q "Process: $pkg" "$out/$name-crash.txt" "$out/$name-logcat.txt"; then
+  echo "::error::$name: Neurohelp ist beim Start abgestuerzt"
+  failed=1
 fi
+if [ -z "$(adb shell pidof "$pkg" | tr -d '\r')" ]; then
+  echo "::error::$name: Neurohelp laeuft ${wait_seconds} Sekunden nach dem Start nicht mehr"
+  failed=1
+fi
+# Der Fehlerbildschirm aus lib/app/startup.dart. Flutter zeigt seine Texte
+# der Bedienungshilfe, und darueber liest uiautomator sie.
+adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 &&
+  adb pull /sdcard/window.xml "$out/$name-window.xml" >/dev/null 2>&1
+if grep -q "kommt gerade nicht in Gang" "$out/$name-window.xml" 2>/dev/null; then
+  echo "::error::$name: Der Start ist im Dart-Teil gescheitert (Fehlerbildschirm)"
+  failed=1
+fi
+
+if [ "$failed" -ne 0 ]; then
+  echo "::group::$name – Absturz"
+  cat "$out/$name-crash.txt"
+  grep -E "AndroidRuntime|FATAL|F DEBUG|E flutter" "$out/$name-logcat.txt" | tail -200
+  echo "::endgroup::"
+  exit 1
+fi
+
+echo "$name: Neurohelp laeuft nach ${wait_seconds} Sekunden"

@@ -7,6 +7,17 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Neurohelp startet auf Android wieder.** Seit 0.3.0 ist die App auf jedem
+  Android-Gerät sofort beim Öffnen abgestürzt, ohne ein Wort. Schuld war ein
+  Fehler beim Verkleinern des Release-Builds: Ein Baustein, den die
+  Update-Prüfung braucht, fehlte, und der Absturz kam, bevor die App
+  irgendetwas anzeigen konnte. Auch die Meldung aus 0.3.1 kam deshalb nie an.
+  Weil die alte Version nicht mehr startet, kann sie sich nicht selbst
+  aktualisieren: Wer die APK von GitHub hat, installiert die neue einmal von
+  Hand drüber. Deine Einträge bleiben dabei erhalten
+
 ## [0.3.1] - 2026-12-12
 
 ### Fixed

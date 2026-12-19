@@ -17,6 +17,12 @@ out=${OUT:-start-check}
 wait_seconds=${WAIT_SECONDS:-40}
 mkdir -p "$out"
 
+# Kurz nach dem Hochfahren richtet der Emulator noch seine Eingabegeraete
+# ein. Das ist eine Konfigurationsaenderung, Android baut die Activity dann
+# neu auf und Neurohelp startet ein zweites Mal im selben Prozess. Das ist ein
+# eigener Fehler, um den es hier nicht geht – also erst warten, bis Ruhe ist.
+sleep "${SETTLE_SECONDS:-30}"
+
 adb uninstall "$pkg" >/dev/null 2>&1 || true
 adb install -r "$apk" || { echo "::error::$name: APK liess sich nicht installieren"; exit 1; }
 adb logcat -c

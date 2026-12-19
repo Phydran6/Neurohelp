@@ -74,6 +74,12 @@ android {
             }
             isMinifyEnabled = true
             isShrinkResources = true
+            // Eigene Regeln, ohne die der Release-Build beim Start abstuerzt
+            // (siehe proguard-rules.pro).
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

@@ -17,10 +17,8 @@ out=${OUT:-start-check}
 wait_seconds=${WAIT_SECONDS:-40}
 mkdir -p "$out"
 
-# Kurz nach dem Hochfahren richtet der Emulator noch seine Eingabegeraete
-# ein. Das ist eine Konfigurationsaenderung, Android baut die Activity dann
-# neu auf und Neurohelp startet ein zweites Mal im selben Prozess. Das ist ein
-# eigener Fehler, um den es hier nicht geht – also erst warten, bis Ruhe ist.
+# Kurz nach dem Hochfahren ist der Emulator noch sehr beschaeftigt. Erst
+# warten, bis Ruhe ist – sonst misst der Check die Last des Emulators.
 sleep "${SETTLE_SECONDS:-30}"
 
 adb uninstall "$pkg" >/dev/null 2>&1 || true
@@ -80,6 +78,27 @@ for value in re.findall(r'(?:text|content-desc)="([^"]+)"', xml):
     print(html.unescape(value))
 PY
     echo "::endgroup::"
+  fi
+fi
+
+# Eine Einstellungsaenderung darf die Activity nicht neu aufbauen (siehe
+# configChanges im Manifest). Fett gedruckte Schrift steht stellvertretend
+# fuer alle: Sie fehlte im Flutter-Standard.
+if [ "$failed" -eq 0 ]; then
+  pid_before=$(adb shell pidof "$pkg" | tr -d '\r')
+  adb logcat -c
+  adb shell settings put secure font_weight_adjustment 300
+  sleep 5
+  adb shell settings put secure font_weight_adjustment 0
+  sleep 5
+  adb logcat -d -v threadtime > "$out/$name-config-logcat.txt"
+  if grep -q "relaunch.*$pkg" "$out/$name-config-logcat.txt"; then
+    echo "::error::$name: Android hat die Activity nach einer Einstellungsaenderung neu aufgebaut"
+    failed=1
+  fi
+  if [ "$(adb shell pidof "$pkg" | tr -d '\r')" != "$pid_before" ]; then
+    echo "::error::$name: Neurohelp hat eine Einstellungsaenderung nicht ueberlebt"
+    failed=1
   fi
 fi
 

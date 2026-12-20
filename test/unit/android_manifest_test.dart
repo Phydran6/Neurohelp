@@ -40,6 +40,44 @@ void main() {
       expect(content, contains('android.intent.category.BROWSABLE'));
     });
 
+    test('baut die Activity bei keiner Einstellungsänderung neu auf', () {
+      final content = manifest.readAsStringSync();
+      final match = RegExp(
+        r'android:configChanges="([^"]+)"',
+      ).firstMatch(content);
+      expect(match, isNotNull);
+      final handled = match!.group(1)!.split('|').toSet();
+
+      // Fehlt eine davon, startet Android die Activity neu, und Flutter
+      // startet die ganze App ein zweites Mal – mitten im Start hing sie
+      // danach bis zum Fehlerbildschirm. Fett gedruckte Schrift ist eine
+      // Bedienungshilfe; wer sie umschaltet, verlor bisher alles, was gerade
+      // offen war.
+      expect(
+        handled,
+        containsAll(<String>[
+          'orientation',
+          'keyboardHidden',
+          'keyboard',
+          'screenSize',
+          'smallestScreenSize',
+          'locale',
+          'layoutDirection',
+          'fontScale',
+          'screenLayout',
+          'density',
+          'uiMode',
+          'touchscreen',
+          'navigation',
+          'mcc',
+          'mnc',
+          'colorMode',
+          'fontWeightAdjustment',
+          'grammaticalGender',
+        ]),
+      );
+    });
+
     test('das Selbst-Update steckt nicht im Haupt-Manifest', () {
       final content = manifest.readAsStringSync();
 

@@ -7,6 +7,15 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Fett gedruckte Schrift einschalten wirft dich nicht mehr raus**
+  (Android). Bisher hat Android die App bei dieser und ein paar anderen
+  Einstellungen komplett neu gestartet: Was gerade offen war, war weg. Kam
+  das mitten im Start, blieb die App eine halbe Minute hängen, bis die
+  Meldung „Neurohelp kommt gerade nicht in Gang“ kam. Jetzt übernimmt die App
+  die Änderung einfach und bleibt, wo sie war
+
 ## [0.3.2] - 2026-12-19
 
 ### Fixed

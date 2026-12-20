@@ -7,6 +7,8 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-20
+
 ### Changed
 
 - **Zwei APKs für Android.** Die normale APK von GitHub lässt sich wieder
@@ -749,7 +751,8 @@ Phase 1 der Bau-Reihenfolge: Projekt-Setup Flutter + GitHub Actions
 - Issue- und Pull-Request-Vorlagen, Dependabot für pub, GitHub Actions und Gradle
 - MIT-Lizenz
 
-[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.3
 [0.3.2]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.0

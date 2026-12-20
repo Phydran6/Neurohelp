@@ -1,5 +1,6 @@
 # Voruebergehend: Neuaufbau der Activity waehrend des Starts erzwingen und
-# sehen, welcher Startschritt danach haengt.
+# sehen, welcher Startschritt danach haengt. Mit vollstaendigen
+# configChanges darf es gar keinen Neuaufbau mehr geben.
 name: Start-Diagnose
 
 on:

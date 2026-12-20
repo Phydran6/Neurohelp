@@ -286,6 +286,29 @@ kennt ihn nicht und darf ihn nie kennen.
 
 ---
 
+## Wach halten
+
+Im kostenlosen Kontingent pausiert Supabase ein Projekt nach sieben Tagen ohne
+Datenbankzugriff. Danach antworten Login, Reset-Mails und Konto-Löschen mit
+`521 Web server is down`, bis das Projekt im Dashboard wiederhergestellt wird.
+
+Der Workflow [supabase-keepalive.yml](../.github/workflows/supabase-keepalive.yml)
+greift deshalb täglich lesend zu und prüft dabei, ob Auth, Datenbank und Edge
+Functions antworten ([scripts/supabase_keepalive.sh](../scripts/supabase_keepalive.sh)).
+Er schreibt nichts, ruft keine KI auf und nutzt nur den öffentlichen Schlüssel
+aus der App.
+
+- **Rot?** Meist ist das Projekt schon pausiert: einmal im Dashboard
+  wiederherstellen, danach hält der Lauf es wach.
+- **Von Hand prüfen:** `bash scripts/supabase_keepalive.sh` oder unter
+  *Actions → Supabase wach halten → Run workflow*.
+- **Kein Lauf mehr?** GitHub schaltet geplante Läufe nach 60 Tagen ohne
+  Aktivität im Repository ab. Unter *Actions* wieder aktivieren.
+- Mit einem bezahlten Plan pausiert nichts; dann kann der Workflow als reine
+  Gesundheitsprüfung bleiben.
+
+---
+
 ## Sicherheit
 
 - `verify_jwt = true` — kein KI-Aufruf und kein Löschen ohne angemeldeten

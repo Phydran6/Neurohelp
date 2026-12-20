@@ -1,0 +1,43 @@
+name: Supabase wach halten
+
+# Supabase pausiert Projekte im kostenlosen Kontingent nach sieben Tagen ohne
+# Datenbankzugriff. Dieser Lauf greift täglich lesend zu und prüft dabei
+# gleich, ob Auth, Datenbank und Edge Functions antworten. Was genau passiert,
+# steht in scripts/supabase_keepalive.sh.
+#
+# Wird der Lauf rot, schickt GitHub eine Mail – meist heißt das: Das Projekt
+# ist schon pausiert und muss einmal im Dashboard wiederhergestellt werden.
+#
+# Hinweis: GitHub schaltet geplante Läufe ab, wenn 60 Tage lang nichts im
+# Repository passiert. Dann unter Actions einmal wieder aktivieren.
+
+on:
+  schedule:
+    # Täglich 05:17 UTC. Nicht zur vollen Stunde, da sind GitHubs Runner voll
+    # und geplante Läufe fallen gern aus. Täglich statt wöchentlich, damit
+    # auch mehrere ausgefallene Läufe die sieben Tage nicht reißen.
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Backend anpingen
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
+            lib/core/config
+
+      - name: Supabase prüfen
+        env:
+          # Optional: Repository-Variablen, um auf ein anderes Projekt zu
+          # zeigen. Ohne Angabe gelten die Werte aus der App.
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
+        run: bash scripts/supabase_keepalive.sh

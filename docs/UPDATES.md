@@ -58,6 +58,20 @@ je Version und nicht mehr.
 - **Wer eine Version vor 0.3.0 hat**, installiert das nächste APK einmal von
   Hand. Ab da kann die App sich selbst aktualisieren
 
+### Zwei APKs, immer dieselbe Variante
+
+Es gibt eine APK ohne und eine mit „Aufgaben aus anderen Apps“
+([APP-EINGANG.md](APP-EINGANG.md#zwei-apks-play-protect)). Der Updater
+schaut nach, ob die installierte App den Benachrichtigungs-Dienst kennt, und
+lädt dann `Neurohelp-X.Y.Z-android.apk` oder
+`Neurohelp-X.Y.Z-android-mit-app-eingang.apk`. Fehlt die passende Datei in
+einem Release, gibt es für diese Version kein Update – lieber auslassen als
+das Feature still dazuholen oder wegnehmen.
+
+Die Release-Notizen enden mit einer Anleitung für die Downloadseite. Sie
+steht hinter der Marke `<!-- android-dateien -->`, und die App zeigt beim
+Update nur den Teil davor.
+
 ### Nur im APK, nicht im Play-Bundle
 
 Die Berechtigungen `REQUEST_INSTALL_PACKAGES` und

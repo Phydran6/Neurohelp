@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Nur in der Standard-APK fuer GitHub (NEUROHELP_APP_INPUT=false, siehe
+    app/build.gradle.kts und docs/APP-EINGANG.md).
+
+    Nimmt den Benachrichtigungs-Zugriff fuer "Aufgaben aus anderen Apps"
+    heraus. Play Protect sperrt jede App, die diesen Zugriff anfordert und
+    aus dem Browser, einem Messenger oder dem Dateimanager installiert wird -
+    ohne "Trotzdem installieren". Die APK "mit-app-eingang" und das AAB fuer
+    Google Play behalten den Dienst.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <service
+            android:name="will.neurohelp.help.capture.CaptureListenerService"
+            tools:node="remove"/>
+    </application>
+</manifest>

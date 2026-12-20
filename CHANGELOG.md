@@ -7,6 +7,20 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Zwei APKs für Android.** Die normale APK von GitHub lässt sich wieder
+  ganz einfach installieren. Bisher hat Google Play Protect sie mit „App
+  wurde zum Schutz deines Geräts blockiert“ gesperrt, weil sie
+  Benachrichtigungen anderer Apps lesen darf. Dieses Recht steckt jetzt nur
+  noch in der zweiten APK, der „mit App-Eingang“. Wer „Aufgaben aus anderen
+  Apps“ nutzen will, nimmt die. Für sie muss Play Protect bei der
+  Installation kurz aus. Die Anleitung steht unter dem Release und in der
+  README. Updates holen ab jetzt immer dieselbe Variante, die du
+  installiert hast. Hast du „Aufgaben aus anderen Apps“ schon benutzt und
+  ist es nach dem Update verschwunden, installiere einmal die APK mit
+  App-Eingang darüber. Deine Einträge bleiben erhalten
+
 ### Fixed
 
 - **Fett gedruckte Schrift einschalten wirft dich nicht mehr raus**

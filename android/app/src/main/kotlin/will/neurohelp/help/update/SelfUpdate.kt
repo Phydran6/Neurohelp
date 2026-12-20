@@ -27,6 +27,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import org.json.JSONObject
+import will.neurohelp.help.capture.CaptureListenerService
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -79,6 +80,12 @@ object SelfUpdate {
     const val STATE_FAILED = "failed"
 
     private const val PLAY_STORE = "com.android.vending"
+
+    /** Namensteil der APK mit "Aufgaben aus anderen Apps" (release.yml). */
+    private const val APP_INPUT_SUFFIX = "mit-app-eingang"
+
+    /** Marke in den Release-Notizen, siehe release.yml. */
+    private const val NOTES_END = "<!-- android-dateien -->"
 
     data class Release(
         val version: String,
@@ -219,9 +226,16 @@ object SelfUpdate {
 
     // --------------------------------------------------------------- GitHub
 
-    /** Das neueste veroeffentlichte Release, oder `null`, wenn es keins gibt. */
+    /**
+     * Das neueste veroeffentlichte Release, oder `null`, wenn es keins gibt.
+     *
+     * Es gibt zwei APKs (docs/APP-EINGANG.md). Geladen wird die, die zur
+     * installierten passt - ein Update soll "Aufgaben aus anderen Apps"
+     * weder still dazuholen noch still wegnehmen.
+     */
     @Throws(IOException::class)
-    fun fetchLatest(): Release? {
+    fun fetchLatest(context: Context): Release? {
+        val withAppInput = CaptureListenerService.isDeclared(context)
         val connection = (URL(LATEST_URL).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 20_000
@@ -242,27 +256,36 @@ object SelfUpdate {
                 val bytes = stream.readNBytesCompat(1_048_576)
                 String(bytes, Charsets.UTF_8)
             }
-            return parseRelease(JSONObject(body))
+            return parseRelease(JSONObject(body), withAppInput)
         } finally {
             connection.disconnect()
         }
     }
 
-    fun parseRelease(json: JSONObject): Release? {
+    fun parseRelease(json: JSONObject, withAppInput: Boolean): Release? {
         if (json.optBoolean("draft") || json.optBoolean("prerelease")) return null
         val version = json.optString("tag_name").removePrefix("v")
         if (parseVersion(version) == null) return null
 
+        // Namen wie in release.yml. Ohne passende APK kein Update - lieber
+        // eine Version auslassen als die falsche Variante einspielen.
+        val exact = if (withAppInput) {
+            "Neurohelp-$version-android-$APP_INPUT_SUFFIX.apk"
+        } else {
+            "Neurohelp-$version-android.apk"
+        }
         val assets = json.optJSONArray("assets") ?: return null
         var best: JSONObject? = null
         for (i in 0 until assets.length()) {
             val asset = assets.getJSONObject(i)
             val name = asset.optString("name")
-            if (name == "Neurohelp-$version-android.apk") {
+            if (name == exact) {
                 best = asset
                 break
             }
-            if (best == null && name.endsWith(".apk") && !name.contains("playstore")) {
+            val fits = name.endsWith(".apk") && !name.contains("playstore") &&
+                name.contains(APP_INPUT_SUFFIX) == withAppInput
+            if (best == null && fits) {
                 best = asset
             }
         }
@@ -277,7 +300,9 @@ object SelfUpdate {
 
         return Release(
             version = version,
-            notes = json.optString("body").take(4000),
+            // Ab der Marke folgt die Anleitung fuer die Downloadseite
+            // (scripts/release_notes_android.md) - in der App ueberfluessig.
+            notes = json.optString("body").substringBefore(NOTES_END).trim().take(4000),
             apkUrl = url,
             size = asset.optLong("size"),
             sha256 = digest,

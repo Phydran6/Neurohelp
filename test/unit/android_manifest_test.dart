@@ -108,6 +108,52 @@ void main() {
       );
     });
 
+    test('die Standard-APK kann den Benachrichtigungs-Leser abwerfen', () {
+      // Play Protect sperrt jede App mit Benachrichtigungs-Zugriff, die aus
+      // dem Browser installiert wird – ohne „Trotzdem installieren“. Die
+      // Standard-APK für GitHub nimmt den Dienst deshalb über dieses
+      // Zusatz-Manifest heraus (NEUROHELP_APP_INPUT=false). Stimmt der Name
+      // nicht mit dem im Haupt-Manifest überein, entfernt es nichts.
+      final content = manifest.readAsStringSync();
+      expect(
+        content,
+        contains('android:name=".capture.CaptureListenerService"'),
+      );
+
+      final without = File(
+        'android/app/src/withoutAppInput/AndroidManifest.xml',
+      ).readAsStringSync();
+      expect(
+        without,
+        contains(
+          'android:name="will.neurohelp.help.capture.CaptureListenerService"',
+        ),
+      );
+      expect(without, contains('tools:node="remove"'));
+
+      final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+      expect(gradle, contains('src/withoutAppInput/AndroidManifest.xml'));
+    });
+
+    test('Release und Updater nennen die zwei APKs gleich', () {
+      // Der Updater lädt immer die Variante, die installiert ist. Heißt die
+      // Datei im Release anders, findet er keine – oder die falsche.
+      final release = File('.github/workflows/release.yml').readAsStringSync();
+      final updater = File(
+        'android/app/src/main/kotlin/will/neurohelp/help/update/SelfUpdate.kt',
+      ).readAsStringSync();
+
+      expect(updater, contains('APP_INPUT_SUFFIX = "mit-app-eingang"'));
+      expect(release, contains(r'Neurohelp-${v}-android-mit-app-eingang.apk'));
+      expect(release, contains(r'Neurohelp-${v}-android.apk'));
+      expect(release, contains('NEUROHELP_APP_INPUT: "false"'));
+
+      // Die Anleitung unter den Release-Notizen bleibt aus der App draußen.
+      final notes = File('scripts/release_notes_android.md').readAsStringSync();
+      expect(updater, contains('NOTES_END = "<!-- android-dateien -->"'));
+      expect(notes, startsWith('<!-- android-dateien -->'));
+    });
+
     test('fragt keine Berechtigungen, die die App nicht braucht', () {
       final content = manifest.readAsStringSync();
 

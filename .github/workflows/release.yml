@@ -6,7 +6,7 @@ name: Release
 #   - von Hand: Tag im Format v1.2.3 pushen
 #       git tag v0.1.0 && git push origin v0.1.0
 #
-# Ergebnis: signiertes AAB + APK, iOS-IPA (falls Secrets gesetzt),
+# Ergebnis: signiertes AAB + zwei APKs, iOS-IPA (falls Secrets gesetzt),
 # GitHub-Release mit den Changelog-Notizen zur Version. Danach startet
 # deploy.yml (Play, App Store).
 
@@ -64,7 +64,13 @@ jobs:
           echo "Android: $version / iOS: ${version%%-*}"
 
       - name: Release Notes aus CHANGELOG extrahieren
-        run: bash scripts/extract_changelog.sh "${{ steps.v.outputs.version }}" > RELEASE_NOTES.md
+        run: |
+          bash scripts/extract_changelog.sh "${{ steps.v.outputs.version }}" > RELEASE_NOTES.md
+          # Welche Android-Datei, und was tun, wenn Play Protect sperrt. Steht
+          # hinter einer Marke: Die App zeigt beim Update nur den Teil davor
+          # (SelfUpdate.kt), die Anleitung braucht dort niemand.
+          printf '\n' >> RELEASE_NOTES.md
+          cat scripts/release_notes_android.md >> RELEASE_NOTES.md
 
       - uses: actions/upload-artifact@v7
         with:
@@ -132,9 +138,46 @@ jobs:
             --dart-define=APP_VERSION="${{ needs.prepare.outputs.version }}" \
             --dart-define=APP_BUILD_NUMBER="${{ needs.prepare.outputs.build_number }}"
 
-      # Die APK fuer GitHub darf sich selbst aktualisieren, das AAB fuer
-      # Play nicht (siehe android/app/build.gradle.kts, docs/UPDATES.md).
-      - name: APK bauen
+      - name: AAB ablegen
+        run: |
+          # Sprechende Namen: Man soll am Dateinamen sehen, was man geladen
+          # hat - Programm, Version und wofuer es gedacht ist.
+          mkdir -p release
+          cp build/app/outputs/bundle/release/app-release.aab \
+             "release/Neurohelp-${{ needs.prepare.outputs.version }}-android-playstore.aab"
+
+      # Zwei APKs fuer GitHub, beide mit Selbst-Update (das AAB fuer Play
+      # nicht, siehe android/app/build.gradle.kts, docs/UPDATES.md).
+      #
+      # Die Standard-APK kommt ohne "Aufgaben aus anderen Apps": Den
+      # Benachrichtigungs-Zugriff dafuer sperrt Play Protect bei jeder
+      # Installation aus dem Browser (docs/APP-EINGANG.md). Wer das Feature
+      # will, nimmt die zweite APK. Die Namen muessen zu SelfUpdate.kt passen,
+      # der Updater laedt immer dieselbe Variante nach.
+      - name: APK bauen (Standard)
+        env:
+          OPENROUTER_SHARED_KEY: ${{ secrets.OPENROUTER_SHARED_KEY }}
+          NEUROHELP_SELF_UPDATE: "true"
+          NEUROHELP_APP_INPUT: "false"
+        run: |
+          flutter build apk --release \
+            --build-name="${{ needs.prepare.outputs.version }}" \
+            --build-number="${{ needs.prepare.outputs.build_number }}" \
+            --dart-define=FLAVOR=prod \
+            --dart-define=OPENROUTER_SHARED_KEY="$OPENROUTER_SHARED_KEY" \
+            --dart-define=APP_VERSION="${{ needs.prepare.outputs.version }}" \
+            --dart-define=APP_BUILD_NUMBER="${{ needs.prepare.outputs.build_number }}"
+          bash tool/ci/check_app_input.sh without build/app/outputs/flutter-apk/app-release.apk
+
+          v="${{ needs.prepare.outputs.version }}"
+          cp build/app/outputs/flutter-apk/app-release.apk "release/Neurohelp-${v}-android.apk"
+          # Dieselbe APK noch einmal unter festem Namen. So zeigt
+          # .../releases/latest/download/Neurohelp-android.apk immer auf die
+          # neueste Version – fuer alle, die einen Link weitergeben wollen,
+          # der nicht veraltet.
+          cp build/app/outputs/flutter-apk/app-release.apk "release/Neurohelp-android.apk"
+
+      - name: APK bauen (mit App-Eingang)
         env:
           OPENROUTER_SHARED_KEY: ${{ secrets.OPENROUTER_SHARED_KEY }}
           NEUROHELP_SELF_UPDATE: "true"
@@ -146,23 +189,13 @@ jobs:
             --dart-define=OPENROUTER_SHARED_KEY="$OPENROUTER_SHARED_KEY" \
             --dart-define=APP_VERSION="${{ needs.prepare.outputs.version }}" \
             --dart-define=APP_BUILD_NUMBER="${{ needs.prepare.outputs.build_number }}"
+          bash tool/ci/check_app_input.sh with build/app/outputs/flutter-apk/app-release.apk
 
-      - name: Artefakte benennen
-        run: |
-          # Sprechende Namen: Man soll am Dateinamen sehen, was man geladen
-          # hat - Programm, Version und wofuer es gedacht ist.
           v="${{ needs.prepare.outputs.version }}"
-          mkdir -p release
           cp build/app/outputs/flutter-apk/app-release.apk \
-             "release/Neurohelp-${v}-android.apk"
-          cp build/app/outputs/bundle/release/app-release.aab \
-             "release/Neurohelp-${v}-android-playstore.aab"
-          # Dieselbe APK noch einmal unter festem Namen. So zeigt
-          # .../releases/latest/download/Neurohelp-android.apk immer auf die
-          # neueste Version – fuer die README und fuer alle, die einen Link
-          # weitergeben wollen, der nicht veraltet.
+             "release/Neurohelp-${v}-android-mit-app-eingang.apk"
           cp build/app/outputs/flutter-apk/app-release.apk \
-             "release/Neurohelp-android.apk"
+             "release/Neurohelp-android-mit-app-eingang.apk"
           ls -lh release
 
       - uses: actions/upload-artifact@v7

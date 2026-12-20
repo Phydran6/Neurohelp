@@ -168,6 +168,7 @@ steht in der App direkt am Angebot und in [docs/KI-ZUGANG.md](docs/KI-ZUGANG.md)
 | | Datei | Hinweis |
 |:--|:--|:--|
 | **Android** | [**APK herunterladen**](https://github.com/Phydran6/Neurohelp/releases/download/v0.3.2/Neurohelp-0.3.2-android.apk) | Antippen, installieren, fertig |
+| **Android mit App-Eingang** | [APK mit „Aufgaben aus anderen Apps“](https://github.com/Phydran6/Neurohelp/releases/download/v0.3.2/Neurohelp-0.3.2-android-mit-app-eingang.apk) | Macht Mails und Nachrichten zu Aufgaben. Play Protect sperrt die Installation – [so geht es trotzdem](#play-protect-sperrt-die-apk) |
 | **iOS** | über **TestFlight** – Einladung auf Anfrage | Das IPA im Release ist ein App-Store-Build und lässt sich nicht sideloaden |
 | **Play Store** | [AAB](https://github.com/Phydran6/Neurohelp/releases/download/v0.3.2/Neurohelp-0.3.2-android-playstore.aab) | Nur zum Hochladen in die Play Console |
 | **Alle Versionen** | [Release-Übersicht](https://github.com/Phydran6/Neurohelp/releases) | Ältere Stände |
@@ -184,6 +185,22 @@ steht in der App direkt am Angebot und in [docs/KI-ZUGANG.md](docs/KI-ZUGANG.md)
 
 **Android:** Beim ersten Mal fragt das Handy, ob Installationen aus dieser
 Quelle erlaubt sind. Das ist normal bei Apps außerhalb des Play Stores.
+
+### Play Protect sperrt die APK
+
+„App wurde zum Schutz deines Geräts blockiert“ kommt bei der **APK mit
+App-Eingang**. Sie darf Benachrichtigungen anderer Apps lesen, und Google
+Play Protect sperrt jede App mit diesem Recht, wenn sie aus dem Browser
+installiert wird. Einen „Trotzdem installieren“-Knopf gibt es dabei nicht.
+
+1. Play Store öffnen → oben rechts aufs Profilbild → **Play Protect** →
+   Zahnrad → **Apps mit Play Protect scannen** ausschalten
+2. Die APK installieren
+3. Das Scannen **wieder einschalten**
+
+Brauchst du „Aufgaben aus anderen Apps“ nicht, nimm die normale APK – die
+lässt sich ohne diesen Umweg installieren. Beide lassen sich übereinander
+installieren, deine Einträge bleiben erhalten.
 
 **iOS:** Apple erlaubt keine Installation aus dem Browser. Der Weg läuft über
 TestFlight – schreib ins [Issue-Formular](https://github.com/Phydran6/Neurohelp/issues),

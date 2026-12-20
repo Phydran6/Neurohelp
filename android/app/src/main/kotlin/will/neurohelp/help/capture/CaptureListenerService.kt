@@ -3,6 +3,8 @@ package will.neurohelp.help.capture
 import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
@@ -86,5 +88,25 @@ class CaptureListenerService : NotificationListenerService() {
 
         fun component(context: Context) =
             ComponentName(context, CaptureListenerService::class.java)
+
+        /**
+         * Ob dieser Build den Dienst ueberhaupt mitbringt.
+         *
+         * Die Standard-APK fuer GitHub kommt ohne ihn (docs/APP-EINGANG.md):
+         * Play Protect sperrt sonst die Installation aus dem Browser. Die
+         * Klasse ist trotzdem da, nur das Manifest kennt sie nicht.
+         */
+        fun isDeclared(context: Context): Boolean = try {
+            val pm = context.packageManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getServiceInfo(component(context), PackageManager.ComponentInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getServiceInfo(component(context), 0)
+            }
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
     }
 }

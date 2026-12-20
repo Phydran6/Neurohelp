@@ -101,7 +101,7 @@ class MainActivity : FlutterFragmentActivity() {
             }
             "checkNow" -> async(result) {
                 if (!SelfUpdate.isSupported(this)) return@async SelfUpdate.status(this)
-                val latest = SelfUpdate.fetchLatest()
+                val latest = SelfUpdate.fetchLatest(this)
                 SelfUpdate.remember(
                     this,
                     latest?.takeIf { SelfUpdate.isNewer(it.version, SelfUpdate.currentVersion(this)) },
@@ -185,6 +185,8 @@ class MainActivity : FlutterFragmentActivity() {
         when (call.method) {
             "status" -> result.success(
                 mapOf(
+                    // Fehlt in der Standard-APK fuer GitHub (Play Protect).
+                    "available" to CaptureListenerService.isDeclared(this),
                     "enabled" to store.enabled,
                     "accessGranted" to CaptureListenerService.isAccessGranted(this),
                 ),

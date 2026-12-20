@@ -14,6 +14,9 @@ class AndroidCaptureBridge implements CaptureBridge {
   Future<CaptureStatus> status() async {
     final map = await _invoke<Map<Object?, Object?>>('status');
     if (map == null) return CaptureStatus.unsupported;
+    // Die Standard-APK von GitHub bringt den Benachrichtigungs-Zugriff nicht
+    // mit (docs/APP-EINGANG.md). Ältere Builds schicken den Schlüssel nicht.
+    if (map['available'] == false) return CaptureStatus.unsupported;
     return CaptureStatus(
       supported: true,
       enabled: map['enabled'] == true,

@@ -95,6 +95,11 @@ jobs:
           fi
           exit "$code"
 
+      # Gegenprobe zum Release-Build unten: Ohne Schalter bleibt
+      # „Aufgaben aus anderen Apps“ drin (Debug, AAB, APK mit App-Eingang).
+      - name: Mit Benachrichtigungs-Zugriff?
+        run: bash tool/ci/check_app_input.sh with build/app/outputs/flutter-apk/app-debug.apk
+
       - uses: actions/upload-artifact@v7
         with:
           name: neurohelp-debug-apk
@@ -129,11 +134,12 @@ jobs:
       - run: flutter pub get
 
       # Nur x86_64, passend zum Emulator. R8 und die Manifeste sind dieselben
-      # wie in release.yml; ohne key.properties signiert Gradle mit dem
-      # Debug-Schluessel.
+      # wie bei der Standard-APK in release.yml; ohne key.properties signiert
+      # Gradle mit dem Debug-Schluessel.
       - name: Release-APK bauen
         env:
           NEUROHELP_SELF_UPDATE: "true"
+          NEUROHELP_APP_INPUT: "false"
         run: |
           set +e
           flutter build apk --release --target-platform android-x64 \
@@ -143,6 +149,11 @@ jobs:
             echo "::error::$(tail -c 3000 build.log | sed -z 's/\n/%0A/g')"
           fi
           exit "$code"
+
+      # Die Standard-APK darf den Benachrichtigungs-Zugriff nicht anfordern,
+      # sonst sperrt Play Protect die Installation (docs/APP-EINGANG.md).
+      - name: Ohne Benachrichtigungs-Zugriff?
+        run: bash tool/ci/check_app_input.sh without build/app/outputs/flutter-apk/app-release.apk
 
       - name: KVM freigeben
         run: |

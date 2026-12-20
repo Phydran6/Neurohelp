@@ -28,7 +28,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) :
         if (mode == SelfUpdate.MODE_OFF && !foreground) return@withContext Result.success()
 
         val release = try {
-            SelfUpdate.fetchLatest()
+            SelfUpdate.fetchLatest(context)
         } catch (_: IOException) {
             // Kein Netz, GitHub gerade nicht erreichbar, Anfrage-Limit:
             // Beim naechsten Mal klappt es. Kein Fehler, den jemand sehen muss.

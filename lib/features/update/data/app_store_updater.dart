@@ -61,7 +61,10 @@ class AppStoreUpdater implements AppUpdater {
       final parsed = Uri.tryParse(url);
       // Nur eine Apple-Adresse öffnen, nie etwas Beliebiges aus einer
       // Antwort.
-      _storeUrl = parsed != null && parsed.host.endsWith('apple.com')
+      _storeUrl =
+          parsed != null &&
+              parsed.scheme == 'https' &&
+              (parsed.host == 'apple.com' || parsed.host.endsWith('.apple.com'))
           ? parsed
           : null;
 

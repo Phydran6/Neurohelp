@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neurohelp/core/calendar/calendar_service.dart';
 import 'package:neurohelp/core/calendar/ics.dart';
@@ -57,5 +59,30 @@ void main() {
       expect(bare, isNot(contains('LOCATION:')));
       expect(bare, isNot(contains('DESCRIPTION:')));
     });
+  });
+
+  test('bricht zwischen Zeichen um und hält 75 Oktetts ein', () {
+    final title = '${'ü' * 60}${'🎉' * 30}';
+    final ics = IcsExporter.export(
+      CalendarEvent(title: title, start: event.start, end: event.end),
+    );
+
+    for (final line in ics.split('\r\n')) {
+      expect(utf8.encode(line).length, lessThanOrEqualTo(75));
+    }
+    expect(ics.replaceAll('\r\n ', ''), contains('SUMMARY:$title'));
+  });
+
+  test('ein Zeilenumbruch im Titel schmuggelt kein Feld ein', () {
+    for (final sep in ['\n', '\r', '\r\n']) {
+      final ics = IcsExporter.export(
+        CalendarEvent(
+          title: 'Termin${sep}ATTACH:http://x',
+          start: event.start,
+          end: event.end,
+        ),
+      );
+      expect(ics, contains(r'SUMMARY:Termin\nATTACH:http://x'));
+    }
   });
 }

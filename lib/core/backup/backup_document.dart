@@ -145,11 +145,17 @@ class BackupDocument {
       ];
     }
 
+    // Nur prüfen, nie blind umwandeln: Diese drei Angaben dienen der Anzeige.
+    // Steht dort etwas Unerwartetes, ist das kein Grund abzustürzen.
+    final schema = raw['schemaVersion'];
+    final app = raw['appVersion'];
+    final created = raw['createdAt'];
+
     return BackupDocument(
-      schemaVersion: (raw['schemaVersion'] as int?) ?? 0,
-      appVersion: (raw['appVersion'] as String?) ?? 'unbekannt',
+      schemaVersion: schema is int ? schema : 0,
+      appVersion: app is String ? app : 'unbekannt',
       createdAt:
-          DateTime.tryParse((raw['createdAt'] as String?) ?? '') ??
+          (created is String ? DateTime.tryParse(created) : null) ??
           DateTime.fromMillisecondsSinceEpoch(0),
       tables: tables,
     );

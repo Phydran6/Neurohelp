@@ -6,6 +6,7 @@ import 'package:neurohelp/core/config/app_config.dart';
 import 'package:neurohelp/core/db/app_database.dart';
 import 'package:neurohelp/core/di/app_services.dart';
 import 'package:neurohelp/core/security/data/device_app_lock.dart';
+import 'package:neurohelp/core/security/unlock_attempts.dart';
 import 'package:neurohelp/core/settings/app_settings.dart';
 import 'package:neurohelp/features/onboarding/presentation/onboarding_page.dart';
 import 'package:neurohelp/features/security/presentation/lock_screen.dart';
@@ -274,6 +275,47 @@ void main() {
       // richtige PIN.
       expect(await attempt('4711'), contains('Kurz durchatmen'));
       expect(unlocked, isFalse);
+    });
+
+    testWidgets('die Pause überlebt das Schließen der App', (tester) async {
+      await lock.setPin('4711');
+      var attempts = UnlockAttempts.none;
+      for (var i = 0; i < 5; i++) {
+        attempts = attempts.afterFailure(DateTime.now());
+      }
+      await lock.saveAttempts(attempts);
+      var unlocked = false;
+
+      // Ein frischer Bildschirm, wie nach einem Neustart.
+      await tester.pumpWidget(
+        AppScope(
+          services: services,
+          child: MaterialApp(
+            home: LockScreen(onUnlocked: () => unlocked = true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('lock_pin')), '4711');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('lock_submit')));
+      await pumpUntil(tester, find.byKey(const Key('lock_error')));
+
+      expect(unlocked, isFalse);
+
+      // Ist sie vorbei, geht es normal weiter – und der Zähler ist weg.
+      await lock.saveAttempts(
+        UnlockAttempts(
+          failures: 5,
+          pausedAt: DateTime.now().subtract(const Duration(minutes: 1)),
+          pause: const Duration(seconds: 30),
+        ),
+      );
+      await tester.tap(find.byKey(const Key('lock_submit')));
+      await tester.pumpAndSettle();
+
+      expect(unlocked, isTrue);
+      expect((await lock.readAttempts()).failures, 0);
     });
   });
 }

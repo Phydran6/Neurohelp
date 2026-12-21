@@ -44,11 +44,17 @@ jobs:
 
       - name: Version bestimmen
         id: v
+        env:
+          # Über die Umgebung, nicht direkt ins Skript: Sonst würde eine
+          # Eingabe wie `$(…)` ausgeführt statt gelesen.
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ -n "${{ github.event.inputs.version }}" ]; then
-            version="${{ github.event.inputs.version }}"
-          else
-            version="${GITHUB_REF_NAME#v}"
+          version="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
+          # Der Wert landet in allen folgenden Skripten. Was nicht nach einer
+          # Version aussieht, kommt hier nicht vorbei.
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Das ist keine Version: erwartet wird z.B. 0.3.4 oder 0.1.0-alpha.4."
+            exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 

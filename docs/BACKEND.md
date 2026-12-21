@@ -24,11 +24,14 @@ supabase/
 │  ├─ recovery.html            Passwort zurücksetzen
 │  └─ email_change.html        Adresswechsel bestätigen
 ├─ migrations/                Schema, append-only
-│  └─ 20260808120000_init.sql  Profile, Wiederherstellungs-Codes, RLS
+│  ├─ 20260808120000_init.sql  Profile, Wiederherstellungs-Codes, RLS
+│  └─ 20261221090000_ai_quota.sql  Kostenbremse für die KI, engere Rechte
 └─ functions/
    ├─ _shared/cors.ts
+   ├─ _shared/assurance.ts    Zweiter Faktor bei heiklen Aktionen
    ├─ ai-proxy/               Anbieteragnostischer KI-Proxy
    │  ├─ index.ts
+   │  ├─ request.ts           Prüfung der Anfrage
    │  └─ prompts.ts           Prompt-Register (ohne App-Update änderbar)
    └─ delete-account/         Konto restlos löschen, mit Bestätigungs-Mail
       └─ index.ts
@@ -97,7 +100,11 @@ angetippt" beim Bestätigen **und** beim Zurücksetzen des Passworts), aber das
 ist der Notausgang, nicht der gedachte Weg.
 
 Beim Zurücksetzen heißt das: Der Link legt über das App-Schema eine Sitzung
-an, danach setzt die App das Passwort mit `updateUser` – ohne Code. Damit das
+an, danach setzt die App das Passwort mit `updateUser` – ohne Code. Die App
+nimmt dabei nur Links mit Einmal-Code an (PKCE, siehe
+[auth_link.dart](../lib/core/account/auth_link.dart)), nie fertige Tokens: Der
+Link muss deshalb auf dem Gerät geöffnet werden, das die Mail angefordert hat.
+Damit das
 klappt, muss die Site-URL auf `will.neurohelp.help://login-callback` stehen
 (siehe oben). Steht sie auf `localhost:3000`, endet der Link im Browser und
 die App bekommt keine Sitzung.
@@ -172,6 +179,13 @@ AI_PROVIDER=anthropic
 
 ## Deployen
 
+**Reihenfolge zählt:** erst die Datenbank, dann die Funktionen. `ai-proxy`
+zählt Anfragen in der Datenbank mit und antwortet ohne die Migration mit 503.
+
+```bash
+supabase db push
+```
+
 ```bash
 supabase functions deploy ai-proxy
 ```
@@ -201,6 +215,8 @@ supabase secrets set AI_PROVIDER=anthropic
 | `ANTHROPIC_MODEL` | Modell-ID | `claude-opus-5` |
 | `OPENAI_API_KEY` | API-Zugang ChatGPT | — |
 | `OPENAI_MODEL` | Modell-ID | `gpt-5` |
+| `AI_MAX_PER_HOUR` | KI-Anfragen je Konto und Stunde | `40` |
+| `AI_MAX_PER_DAY` | KI-Anfragen je Konto und Tag | `150` |
 | `ALLOWED_ORIGIN` | CORS, nur für Web/lokale Tests | `*` |
 | `SMTP_HOST` | Mailversand für die Löschbestätigung | — |
 | `SMTP_PORT` | Port des Mailservers | `465` |
@@ -243,6 +259,9 @@ Authorization: Bearer <supabase-jwt>
 { "text": "Kartons besorgen\nKündigung schreiben\n..." }
 ```
 
+Abgelehnt wird mit `401` ohne angemeldeten User, `413` über 20 000 Zeichen,
+`429` über der Obergrenze je Konto. Die App geht dann still ihren Weg ohne KI.
+
 Bekannte Aufgaben (siehe [prompts.ts](../supabase/functions/ai-proxy/prompts.ts)):
 
 | `task` | Feature |
@@ -278,7 +297,9 @@ Authorization: Bearer <supabase-jwt>
 
 Wer gelöscht wird, entscheidet **ausschließlich das Token** – nie eine Id aus
 dem Body. Die Funktion räumt in dieser Reihenfolge auf:
-`recovery_codes` → `profiles` → `auth.users`. Danach geht, sofern SMTP
+`ai_usage` → `recovery_codes` → `profiles` → `auth.users`. Hat das Konto einen
+zweiten Faktor, verlangt die Funktion vorher den Code (`403`,
+`insufficient_aal`), und die App fragt danach. Danach geht, sofern SMTP
 eingerichtet ist, eine Bestätigung an die hinterlegte Adresse.
 
 Der Service-Role-Schlüssel liegt ausschließlich in dieser Funktion. Die App

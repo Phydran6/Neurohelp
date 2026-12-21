@@ -21,6 +21,7 @@ import 'change_password_tile.dart';
 import 'delete_account_tile.dart';
 import 'settings_page.dart';
 import '../../../shared/widgets/phone_features_section.dart';
+import '../../../shared/widgets/second_factor.dart';
 import '../../update/presentation/update_settings_section.dart';
 
 /// Die Einstellungen für alle, die wissen, was sie tun (Konzept,
@@ -348,7 +349,7 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
 
   Future<void> _removeMfa() async {
     await _run(() async {
-      await AppScope.of(context).account.removeMfa();
+      await withSecondFactor(context, AppScope.of(context).account.removeMfa);
       if (!mounted) return;
       setState(() {
         _hasMfa = false;
@@ -913,8 +914,9 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
           ),
           subtitle: Text(
             _hasMfa
-                ? 'Eingerichtet. Beim Anmelden auf einem neuen Gerät wird '
-                      'zusätzlich der Code aus deiner App gefragt.'
+                ? 'Eingerichtet. Passwort ändern, Konto löschen und das '
+                      'Entfernen hier gehen nach einer neuen Anmeldung nur '
+                      'mit dem Code aus deiner App.'
                 : 'Freiwillig. Schützt dein Konto, falls dein Passwort '
                       'irgendwo auftaucht.',
           ),

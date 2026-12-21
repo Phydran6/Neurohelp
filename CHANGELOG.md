@@ -7,6 +7,40 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Deine Sicherung kommt auf Android jetzt wirklich bei Google an.** Die App
+  hat zwar von selbst gesichert, Android aber den falschen Ordner genannt.
+  Nach einer Neuinstallation war deshalb nichts zum Zurückholen da. Bei der
+  nächsten Gerätesicherung geht die Datei mit
+- **Zwei-Faktor ist keine Sackgasse mehr.** Wer sich neu angemeldet hatte,
+  konnte sein Passwort nicht ändern und Zwei-Faktor nicht entfernen. Jetzt
+  fragt die App in dem Moment nach dem Code aus deiner Authenticator-App
+- **Die App-Sperre bleibt nach dem Zurückholen einer Sicherung an.** Bisher war
+  sie danach still ausgeschaltet
+- **Das Fenster beim Anruf lässt sich verschieben**, wie es gedacht war
+  (Android)
+- Beim Entsperren hängt die App nicht mehr kurz
+- Eine Sicherung aus einer neueren App oder eine unerwartete Antwort der KI
+  bringt keinen Ablauf mehr zum Stehen
+- Bricht das Sichern mittendrin ab, bleibt die vorige Sicherung heil
+
+### Security
+
+- **PIN durchprobieren bringt nichts mehr.** Die Pause nach fünf
+  Fehlversuchen überlebt jetzt das Schließen der App und wächst langsam bis
+  höchstens eine Viertelstunde. Gelöscht wird nie etwas
+- Ein präparierter Link kann dich nicht mehr in ein fremdes Konto setzen.
+  Links aus Mails gehen nur noch auf dem Gerät, das die Mail angefordert hat.
+  Der Code aus der Mail geht wie immer überall
+- Weitergegebene Dateien (Sicherung, Wiederherstellungs-Codes) bleiben nicht
+  mehr als Kopie im Zwischenspeicher der App liegen
+- Dein KI-Schlüssel geht unverschlüsselt nur noch an echte Adressen im
+  Heimnetz
+- Konto löschen verlangt bei eingerichtetem Zwei-Faktor den Code
+- Die KI hat je Konto eine Obergrenze. Im normalen Gebrauch merkst du davon
+  nichts
+
 ## [0.3.4] - 2026-12-20
 
 ### Fixed

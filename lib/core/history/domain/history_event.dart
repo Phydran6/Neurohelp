@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../../db/enum_text.dart';
+
 /// Art eines protokollierten Ereignisses.
 ///
 /// „Alles wird geloggt" ist Designprinzip 9 – damit die App sagen kann:
@@ -50,19 +52,29 @@ class HistoryEvent {
   }
 
   static HistoryEvent fromRow(Map<String, Object?> row) {
-    final rawData = row['data'] as String?;
-
     return HistoryEvent(
       id: row['id']! as String,
       entryId: row['entry_id']! as String,
-      kind: HistoryEventKind.values.firstWhere(
-        (value) => value.name == row['kind'],
+      kind: enumByName(
+        HistoryEventKind.values,
+        row['kind'],
+        fallback: HistoryEventKind.noteAdded,
       ),
       note: row['note'] as String?,
-      data: rawData == null
-          ? const {}
-          : (jsonDecode(rawData) as Map<String, dynamic>),
+      data: _data(row['data']),
       createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at']! as int),
     );
+  }
+
+  /// Zusatzdaten sind Beiwerk: Sind sie unlesbar, bleibt der Eintrag trotzdem
+  /// stehen.
+  static Map<String, Object?> _data(Object? raw) {
+    if (raw is! String) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map<String, Object?> ? decoded : const {};
+    } on FormatException {
+      return const {};
+    }
   }
 }

@@ -1,3 +1,5 @@
+import '../../../core/db/enum_text.dart';
+
 /// Wie der Termin gebucht wird (Konzept, Abschnitt 9, Schritt 1).
 ///
 /// Die KI schlägt einen Weg vor, der User kann jederzeit überstimmen.
@@ -128,8 +130,10 @@ class Appointment {
       id: row['id']! as String,
       entryId: row['entry_id']! as String,
       title: row['title']! as String,
-      route: BookingRoute.values.firstWhere(
-        (value) => value.name == row['route'],
+      route: enumByName(
+        BookingRoute.values,
+        row['route'],
+        fallback: BookingRoute.undecided,
       ),
       routeSuggestedByAi: (row['route_by_ai'] as int?) == 1,
       startsAt: _date(row['starts_at']),
@@ -140,14 +144,10 @@ class Appointment {
           : rawChecklist.split('\n').where((line) => line.isNotEmpty).toList(),
       notifiedPhases: rawPhases.isEmpty
           ? const {}
-          : rawPhases
-                .split(',')
-                .where((name) => name.isNotEmpty)
-                .map(
-                  (name) => FollowUpPhase.values.firstWhere(
-                    (phase) => phase.name == name,
-                  ),
-                )
+          // Eine unbekannte Phase fällt weg, statt den Termin unlesbar zu
+          // machen.
+          : FollowUpPhase.values
+                .where((phase) => rawPhases.split(',').contains(phase.name))
                 .toSet(),
       createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at']! as int),
       bookedAt: _date(row['booked_at']),

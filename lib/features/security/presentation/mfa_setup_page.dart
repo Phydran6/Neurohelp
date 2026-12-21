@@ -8,6 +8,7 @@ import '../../../core/di/app_services.dart';
 import '../../../core/security/recovery_codes.dart';
 import '../../../shared/widgets/big_action_button.dart';
 import '../../../shared/widgets/error_details.dart';
+import '../../../shared/widgets/second_factor.dart';
 import '../domain/security_backup.dart';
 
 /// Wo die Einrichtung gerade steht.
@@ -83,7 +84,10 @@ class _MfaSetupPageState extends State<MfaSetupPage> {
   Future<void> _start() async {
     final services = AppScope.of(context);
     try {
-      final enrollment = await services.account.startMfaEnrollment();
+      final enrollment = await withSecondFactor(
+        context,
+        services.account.startMfaEnrollment,
+      );
       final account = await services.account.currentAccount();
       if (!mounted) return;
 

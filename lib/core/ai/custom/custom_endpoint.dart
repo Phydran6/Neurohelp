@@ -114,14 +114,25 @@ class CustomAiEndpoint {
   static bool _isLocalHost(String host) {
     final h = host.toLowerCase();
     if (h == 'localhost' || h == '::1' || h.endsWith('.local')) return true;
-    if (h.startsWith('127.') || h.startsWith('10.')) return true;
-    if (h.startsWith('192.168.')) return true;
-    final match = RegExp(r'^172\.(\d+)\.').firstMatch(h);
-    if (match != null) {
-      final second = int.parse(match.group(1)!);
-      return second >= 16 && second <= 31;
-    }
-    return false;
+
+    // Nur echte IPv4-Adressen. Ein bloßer Blick auf den Anfang hielte auch
+    // `10.example.com` für das Heimnetz – und schickte den Schlüssel
+    // unverschlüsselt ins Internet.
+    final parts = h.split('.').map(_octet).toList();
+    if (parts.length != 4 || parts.contains(null)) return false;
+
+    final first = parts[0]!;
+    final second = parts[1]!;
+    return first == 127 ||
+        first == 10 ||
+        (first == 192 && second == 168) ||
+        (first == 172 && second >= 16 && second <= 31);
+  }
+
+  static int? _octet(String text) {
+    if (!RegExp(r'^\d{1,3}$').hasMatch(text)) return null;
+    final value = int.parse(text);
+    return value <= 255 ? value : null;
   }
 
   Map<String, String> get headers => switch (kind) {

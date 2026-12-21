@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
@@ -7,6 +8,7 @@ import '../../logging/app_logger.dart';
 import '../app_lock.dart';
 import '../pin_credential.dart';
 import '../recovery_codes.dart';
+import '../unlock_attempts.dart';
 
 /// Die App-Sperre auf dem echten Gerät.
 ///
@@ -25,6 +27,7 @@ class DeviceAppLock implements AppLock {
 
   static const String _key = 'pin_credential';
   static const String _recoveryKey = 'recovery_codes';
+  static const String _attemptsKey = 'unlock_attempts';
 
   LocalAuthentication get _auth => _biometrics ?? LocalAuthentication();
 
@@ -67,17 +70,62 @@ class DeviceAppLock implements AppLock {
     final stored = await _read();
     if (stored == null) return UnlockResult.unavailable;
 
-    return stored.matches(pin) ? UnlockResult.success : UnlockResult.failed;
+    // In einem eigenen Isolate: Die Ableitung ist absichtlich teuer. Im
+    // Haupt-Isolate stünde dabei die ganze Oberfläche still.
+    final fits = await Isolate.run(() => stored.matches(pin));
+    return fits ? UnlockResult.success : UnlockResult.failed;
   }
 
   @override
   Future<void> setPin(String pin) async {
-    final credential = PinCredential.fromPin(pin);
+    // Ohne Leerzeichen am Rand – so prüft auch der Sperrbildschirm. Sonst
+    // sperrte ein mitgetipptes Leerzeichen den User aus.
+    final trimmed = pin.trim();
+    final credential = await Isolate.run(() => PinCredential.fromPin(trimmed));
     await _storage.write(key: _key, value: jsonEncode(credential.toJson()));
   }
 
   @override
-  Future<void> clearPin() => _storage.delete(key: _key);
+  Future<void> clearPin() async {
+    await _storage.delete(key: _key);
+    await _storage.delete(key: _attemptsKey);
+  }
+
+  @override
+  Future<UnlockAttempts> readAttempts() async {
+    try {
+      final raw = await _storage.read(key: _attemptsKey);
+      return raw == null
+          ? UnlockAttempts.none
+          : UnlockAttempts.fromJson(jsonDecode(raw));
+    } on Exception catch (error, stackTrace) {
+      AppLogger.error(
+        'Fehlversuche nicht lesbar',
+        scope: 'security',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return UnlockAttempts.none;
+    }
+  }
+
+  @override
+  Future<void> saveAttempts(UnlockAttempts attempts) async {
+    try {
+      await _storage.write(
+        key: _attemptsKey,
+        value: jsonEncode(attempts.toJson()),
+      );
+    } on Exception catch (error, stackTrace) {
+      // Der Bildschirm zählt trotzdem weiter, nur eben bis zum Schließen.
+      AppLogger.error(
+        'Fehlversuche nicht gespeichert',
+        scope: 'security',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
 
   @override
   Future<bool> get hasPin async => await _read() != null;
@@ -108,12 +156,11 @@ class DeviceAppLock implements AppLock {
   Future<void> clearRecoveryCodes() => _storage.delete(key: _recoveryKey);
 
   Future<RecoveryCodes?> _readRecovery() async {
-    final raw = await _storage.read(key: _recoveryKey);
-    if (raw == null) return null;
-
     try {
+      final raw = await _storage.read(key: _recoveryKey);
+      if (raw == null) return null;
       return RecoveryCodes.fromJson(jsonDecode(raw) as Map<String, Object?>);
-    } on Exception catch (error, stackTrace) {
+    } on Object catch (error, stackTrace) {
       AppLogger.error(
         'Gespeicherte Wiederherstellungs-Codes sind unlesbar',
         scope: 'security',
@@ -125,12 +172,14 @@ class DeviceAppLock implements AppLock {
   }
 
   Future<PinCredential?> _read() async {
-    final raw = await _storage.read(key: _key);
-    if (raw == null) return null;
-
+    // `Object`: Der Schlüsselspeicher selbst kann streiken (Exception), und
+    // ein Eintrag in falscher Form wirft einen TypeError. Beides darf den
+    // Sperrbildschirm nicht wortlos stehen lassen.
     try {
+      final raw = await _storage.read(key: _key);
+      if (raw == null) return null;
       return PinCredential.fromJson(jsonDecode(raw) as Map<String, Object?>);
-    } on FormatException catch (error, stackTrace) {
+    } on Object catch (error, stackTrace) {
       AppLogger.error(
         'Gespeicherte PIN ist unlesbar',
         scope: 'security',
@@ -150,6 +199,7 @@ class InMemoryAppLock implements AppLock {
   final bool biometricAvailable;
   PinCredential? _credential;
   RecoveryCodes? _recovery;
+  UnlockAttempts _attempts = UnlockAttempts.none;
 
   @override
   Future<bool> get isBiometricAvailable async => biometricAvailable;
@@ -168,11 +218,21 @@ class InMemoryAppLock implements AppLock {
   @override
   Future<void> setPin(String pin) async {
     // Wenige Runden: Tests sollen nicht an der Schlüsselableitung hängen.
-    _credential = PinCredential.fromPin(pin, iterations: 100);
+    _credential = PinCredential.fromPin(pin.trim(), iterations: 100);
   }
 
   @override
-  Future<void> clearPin() async => _credential = null;
+  Future<void> clearPin() async {
+    _credential = null;
+    _attempts = UnlockAttempts.none;
+  }
+
+  @override
+  Future<UnlockAttempts> readAttempts() async => _attempts;
+
+  @override
+  Future<void> saveAttempts(UnlockAttempts attempts) async =>
+      _attempts = attempts;
 
   @override
   Future<bool> get hasPin async => _credential != null;

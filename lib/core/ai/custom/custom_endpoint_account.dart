@@ -212,7 +212,10 @@ class CustomEndpointAccount extends ChangeNotifier {
     final message = first['message'];
     if (message is! Map<String, Object?>) return null;
 
-    return message['content'] as String?;
+    // Manche Server liefern hier eine Liste statt Text. Das ist „keine
+    // Antwort", kein Absturz.
+    final content = message['content'];
+    return content is String ? content : null;
   }
 
   static String? _anthropicText(Map<String, Object?> json) {

@@ -1,3 +1,5 @@
+import '../../../core/db/enum_text.dart';
+
 import 'message_framing.dart';
 
 /// Auf welchem Weg die Nachricht rausgeht.
@@ -135,18 +137,27 @@ class MessageDraft {
     id: row['id']! as String,
     entryId: row['entry_id']! as String,
     subject: row['subject']! as String,
-    channel: _byName(MessageChannel.values, row['channel']! as String),
+    channel: enumByName(
+      MessageChannel.values,
+      row['channel'],
+      fallback: MessageChannel.email,
+    ),
     recipientType: row['recipient_type'] as String?,
     recipient: row['recipient'] as String?,
     body: (row['body'] as String?) ?? '',
-    composeMode: _byName(ComposeMode.values, row['compose_mode']! as String),
-    state: _byName(MessageState.values, row['state']! as String),
+    composeMode: enumByName(
+      ComposeMode.values,
+      row['compose_mode'],
+      fallback: ComposeMode.values.first,
+    ),
+    state: enumByName(
+      MessageState.values,
+      row['state'],
+      fallback: MessageState.draft,
+    ),
     createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at']! as int),
     handedOverAt: row['handed_over_at'] == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(row['handed_over_at']! as int),
   );
-
-  static T _byName<T extends Enum>(List<T> values, String name) =>
-      values.firstWhere((value) => value.name == name);
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -182,6 +183,44 @@ void main() {
     test('der Dateiname trägt das Datum, damit nichts überschrieben wird', () {
       final name = BackupCodec.fileNameFor(DateTime(2026, 9, 22, 8, 5));
       expect(name, 'neurohelp-sicherung-2026-09-22-0805.nhbackup');
+    });
+  });
+
+  group('Bösartige oder krumme Dateien', () {
+    test('Angaben in falscher Form bringen nichts zum Absturz', () {
+      final document = BackupDocument.fromJson({
+        'format': BackupDocument.format,
+        'schemaVersion': '4',
+        'appVersion': 7,
+        'createdAt': false,
+        'tables': <String, Object?>{},
+      });
+      expect(document.schemaVersion, 0);
+      expect(document.appVersion, 'unbekannt');
+    });
+
+    test('eine winzige Datei darf nicht den Speicher füllen', () {
+      final bomb = gzip.encode(List.filled(5 * 1024 * 1024, 32));
+      expect(bomb.length, lessThan(20 * 1024));
+
+      expect(
+        () => BackupCodec.decode(bomb, maxBytes: 1024 * 1024),
+        throwsA(
+          isA<BackupFormatException>().having(
+            (e) => e.reason,
+            'reason',
+            contains('zu groß'),
+          ),
+        ),
+      );
+    });
+
+    test('eine abgeschnittene Datei gilt als beschädigt', () {
+      final whole = gzip.encode(utf8.encode('{"format": "${'x' * 5000}"}'));
+      expect(
+        () => BackupCodec.decode(whole.sublist(0, whole.length - 12)),
+        throwsA(isA<BackupFormatException>()),
+      );
     });
   });
 }

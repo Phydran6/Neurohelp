@@ -132,7 +132,8 @@ Auf Android steht dort eine **Erlaubnisliste**, keine Sperrliste. Ohne die
 Dateien würde Android die gesamte App sichern – inklusive der Datenbank und
 des Schlüsselbunds. Das wäre eine Cloud-Speicherung, um die niemand gebeten
 hat (Konzept, Abschnitt 14). Mitgenommen wird genau der Ordner
-`Sicherungen/`, und der ist leer, solange der User die automatische Sicherung
+`app_flutter/Sicherungen/` (dort liegt der Dokumentenordner von Flutter, nicht
+unter `files/`), und der ist leer, solange der User die automatische Sicherung
 abgeschaltet hat.
 
 **Was das nicht kann:** Hat der User die Gerätesicherung abgeschaltet oder

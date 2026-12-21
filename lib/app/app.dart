@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../core/config/app_config.dart';
 import '../core/di/app_services.dart';
+import '../core/logging/app_logger.dart';
 import '../core/settings/app_settings.dart';
 import '../core/theme/app_theme.dart';
 import '../features/backup/presentation/restore_gate_page.dart';
@@ -94,9 +95,17 @@ class _EntryState extends State<_Entry> {
 
     final account = AppScope.of(context).account;
     if (account.isConfigured) {
-      _accountChanges = account.signedInChanges.listen((signedIn) {
-        if (mounted) setState(() => _signedIn = signedIn);
-      });
+      _accountChanges = account.signedInChanges.listen(
+        (signedIn) {
+          if (mounted) setState(() => _signedIn = signedIn);
+          // Der Strom meldet auch Störungen – ein abgelaufener Link, ein
+          // Funkloch beim Verlängern der Sitzung. Am Anmeldestand ändert das
+          // nichts, und unbehandelt wäre es ein Absturz.
+        },
+        onError: (Object error) {
+          AppLogger.info('Anmeldestand: $error', scope: 'account');
+        },
+      );
       unawaited(_readAccount());
     }
 

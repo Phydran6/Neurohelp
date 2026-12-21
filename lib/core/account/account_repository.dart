@@ -138,6 +138,10 @@ enum AccountFailure {
   /// Die Mail-Adresse ist noch nicht bestätigt.
   notConfirmed,
 
+  /// Für diese Aktion will das Backend erst den Code aus der
+  /// Authenticator-App sehen.
+  secondFactorRequired,
+
   unknown,
 }
 
@@ -228,6 +232,12 @@ abstract interface class AccountRepository {
 
   /// Ob für dieses Konto bereits ein zweiter Faktor eingerichtet ist.
   Future<bool> hasMfa();
+
+  /// Weist den zweiten Faktor für die laufende Sitzung nach.
+  ///
+  /// Nötig, wenn eine Aktion mit [AccountFailure.secondFactorRequired]
+  /// abgelehnt wurde. Danach darf sie wiederholt werden.
+  Future<void> verifySecondFactor(String code);
 
   /// Entfernt alle eingerichteten zweiten Faktoren.
   Future<void> removeMfa();

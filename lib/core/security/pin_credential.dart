@@ -35,11 +35,9 @@ class PinCredential {
     int iterations = defaultIterations,
   }) {
     if (pin.trim().length < _minLength) {
-      throw ArgumentError.value(
-        pin,
-        'pin',
-        'Die PIN braucht mindestens $_minLength Zeichen.',
-      );
+      // Ohne den Wert: `ArgumentError.value` schriebe die PIN in die
+      // Meldung, und die landet im Zweifel in einem Fehlerprotokoll.
+      throw ArgumentError('Die PIN braucht mindestens $_minLength Zeichen.');
     }
 
     final actualSalt = salt ?? _randomSalt();

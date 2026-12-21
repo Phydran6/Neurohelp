@@ -37,6 +37,11 @@ env:
   # der lokalen Version und mit promote.yml / store-screenshots.yml.
   FLUTTER_VERSION: "3.44.9"
 
+# Nur lesen. Mehr braucht hier kein Schritt, und eine unterwanderte Action
+# könnte sonst mit dem Token ins Repository schreiben.
+permissions:
+  contents: read
+
 jobs:
   android:
     name: Google Play

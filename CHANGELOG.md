@@ -7,6 +7,8 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-21
+
 ### Fixed
 
 - **Deine Sicherung kommt auf Android jetzt wirklich bei Google an.** Die App
@@ -796,7 +798,8 @@ Phase 1 der Bau-Reihenfolge: Projekt-Setup Flutter + GitHub Actions
 - Issue- und Pull-Request-Vorlagen, Dependabot für pub, GitHub Actions und Gradle
 - MIT-Lizenz
 
-[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.5
 [0.3.4]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.4
 [0.3.3]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.3
 [0.3.2]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.2

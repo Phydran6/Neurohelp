@@ -1,1 +1,2 @@
-• Activity bei Einstellungsänderungen nicht neu aufbauen
+• Deine Sicherung kommt auf Android jetzt wirklich bei Google an. Die App hat zwar von selbst gesichert, Android aber den falschen Ordner genannt. Nach einer Neuinstallation war deshalb nichts zum Zurückholen da. Bei der nächsten Gerätesicherung geht die Datei mit
+• Zwei-Faktor ist keine Sackgasse mehr. Wer sich neu angemeldet hatte, konnte sein Passwort nicht ändern und Zwei-Faktor nicht entfernen. Jetzt fragt die App in dem Moment nach dem Code aus deiner Authenticator-App …

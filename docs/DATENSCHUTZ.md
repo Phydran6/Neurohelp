@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-**Neurohelp** · Stand: 21. August 2026
+**Neurohelp** · Stand: 21. Dezember 2026
 
 Diese Erklärung beschreibt, welche Daten die App verarbeitet. Sie ist absichtlich
 kurz, weil die App absichtlich wenig überträgt.

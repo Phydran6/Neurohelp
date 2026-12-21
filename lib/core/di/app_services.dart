@@ -239,6 +239,9 @@ class AppServices {
     // ist leergeräumt" die vollständige Historie weiter im Dateisystem.
     await vault.clear();
 
+    // Und die Kopien, die beim Weitergeben entstanden sind.
+    await files.clearLeftovers(olderThan: Duration.zero);
+
     // Gelesene Benachrichtigungen und die Auswahl der Apps liegen in einem
     // eigenen Speicher des nativen Teils – auch der gehört zu diesem Gerät.
     await capture.wipe();

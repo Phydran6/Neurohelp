@@ -1,3 +1,5 @@
+import '../../db/enum_text.dart';
+
 /// Feature, zu dem ein Historien-Eintrag gehört (Konzept, Abschnitt 12).
 enum HistoryFeature { call, appointment, message, task }
 
@@ -98,10 +100,18 @@ class HistoryEntry {
   static HistoryEntry fromRow(Map<String, Object?> row) {
     return HistoryEntry(
       id: row['id']! as String,
-      feature: _enumByName(HistoryFeature.values, row['feature']! as String),
+      feature: enumByName(
+        HistoryFeature.values,
+        row['feature'],
+        fallback: HistoryFeature.task,
+      ),
       title: row['title']! as String,
       contact: row['contact'] as String?,
-      status: _enumByName(HistoryStatus.values, row['status']! as String),
+      status: enumByName(
+        HistoryStatus.values,
+        row['status'],
+        fallback: HistoryStatus.open,
+      ),
       createdAt: _date(row['created_at'])!,
       updatedAt: _date(row['updated_at'])!,
       closedAt: _date(row['closed_at']),
@@ -112,8 +122,4 @@ class HistoryEntry {
 
   static DateTime? _date(Object? value) =>
       value == null ? null : DateTime.fromMillisecondsSinceEpoch(value as int);
-
-  static T _enumByName<T extends Enum>(List<T> values, String name) {
-    return values.firstWhere((value) => value.name == name);
-  }
 }

@@ -139,4 +139,23 @@ void main() {
       ),
     );
   });
+
+  test('auch ein unerwarteter Fehler fällt weich', () async {
+    // Etwa ein TypeError, weil ein Server etwas anderes schickt als
+    // dokumentiert. Vorher blieb der Ablauf dabei stehen.
+    final broken = _Stage('kaputt'); // ohne Antwort: `answer!` wirft
+    final standard = _Stage('Standard', answer: 'Von unten');
+
+    expect(
+      await LayeredAiClient([
+        broken,
+        standard,
+      ], enabled: true).run(AiTask.splitTask, input: 'x'),
+      'Von unten',
+    );
+    await expectLater(
+      LayeredAiClient([broken], enabled: true).probe(),
+      throwsA(isA<AiUnavailableException>()),
+    );
+  });
 }

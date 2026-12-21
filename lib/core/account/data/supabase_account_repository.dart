@@ -299,6 +299,45 @@ class SupabaseAccountRepository implements AccountRepository {
   }
 
   @override
+  Future<void> verifySecondFactor(String code) async {
+    _checkCode(code);
+
+    try {
+      final factors = await _client.auth.mfa.listFactors();
+      AuthException? last;
+
+      // Meist ist es einer. Wer die Einrichtung zweimal gemacht hat, hat
+      // zwei – und weiß nicht, welcher Eintrag in seiner App zu welchem
+      // gehört. Also gilt der Code, wenn er zu irgendeinem passt.
+      for (final factor in factors.totp) {
+        try {
+          final challenge = await _client.auth.mfa.challenge(
+            factorId: factor.id,
+          );
+          await _client.auth.mfa.verify(
+            factorId: factor.id,
+            challengeId: challenge.id,
+            code: EmailCode.normalize(code),
+          );
+          return;
+        } on AuthException catch (error) {
+          last = error;
+        }
+      }
+
+      throw last ??
+          const AccountException(
+            AccountFailure.unknown,
+            'Für dieses Konto ist kein zweiter Faktor eingerichtet.',
+          );
+    } on AuthException catch (error) {
+      throw _translate(error, 'auth.mfa.verify');
+    } on Exception catch (error, stackTrace) {
+      throw _wrap(error, stackTrace, 'auth.mfa.verify');
+    }
+  }
+
+  @override
   Future<bool> hasMfa() async {
     try {
       final factors = await _client.auth.mfa.listFactors();
@@ -350,6 +389,17 @@ class SupabaseAccountRepository implements AccountRepository {
 
       return emailed;
     } on FunctionException catch (error, stackTrace) {
+      final details = error.details;
+      if (error.status == 403 &&
+          details is Map &&
+          details['code'] == 'insufficient_aal') {
+        throw const AccountException(
+          AccountFailure.secondFactorRequired,
+          null,
+          'functions/$_deleteFunction → insufficient_aal',
+        );
+      }
+
       AppLogger.error(
         'Konto konnte nicht gelöscht werden',
         scope: 'account',
@@ -465,6 +515,24 @@ class SupabaseAccountRepository implements AccountRepository {
       );
     }
 
+    if (error.code == 'insufficient_aal' || message.contains('aal2')) {
+      return AccountException(
+        AccountFailure.secondFactorRequired,
+        'Dafür brauche ich den Code aus deiner Authenticator-App.',
+        technical,
+      );
+    }
+
+    if (error.code == 'mfa_verification_failed' ||
+        message.contains('invalid totp')) {
+      return AccountException(
+        AccountFailure.invalidCode,
+        'Der Code hat nicht gepasst. Er wechselt alle 30 Sekunden – nimm '
+        'den, der gerade dasteht.',
+        technical,
+      );
+    }
+
     if (message.contains('expired') ||
         message.contains('invalid token') ||
         message.contains('token has expired') ||
@@ -529,6 +597,10 @@ class SupabaseAccountRepository implements AccountRepository {
     StackTrace stackTrace,
     String where,
   ) {
+    // Schon übersetzt: Nicht noch einmal verpacken, sonst wird aus „Der Code
+    // hat nicht gepasst" ein Verbindungsfehler.
+    if (error is AccountException) return error;
+
     AppLogger.error(
       'Konto-Aktion fehlgeschlagen ($where)',
       scope: 'account',

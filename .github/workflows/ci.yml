@@ -18,7 +18,26 @@ env:
   # der lokalen Version und mit promote.yml / store-screenshots.yml.
   FLUTTER_VERSION: "3.44.9"
 
+# Nur lesen. Mehr braucht hier kein Schritt, und eine unterwanderte Action
+# könnte sonst mit dem Token ins Repository schreiben.
+permissions:
+  contents: read
+
 jobs:
+  backend:
+    name: Backend-Funktionen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Über npx statt über eine weitere fremde Action. Version fest, damit
+      # ein neues Deno nicht von selbst den Lauf umwirft.
+      - name: Typen prüfen und testen
+        working-directory: supabase/functions
+        run: |
+          npx --yes deno@2.9.9 check --no-lock ai-proxy/index.ts delete-account/index.ts
+          npx --yes deno@2.9.9 test --no-lock .
+
   analyze:
     name: Format, Analyze & Test
     runs-on: ubuntu-latest

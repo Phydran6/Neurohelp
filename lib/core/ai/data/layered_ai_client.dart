@@ -81,6 +81,19 @@ class LayeredAiClient implements AiClient {
           'Stufe ${stage.runtimeType} übersprungen: ${error.reason}',
           scope: 'ai',
         );
+      } on Object catch (error, stackTrace) {
+        // `Object`, nicht nur `Exception`: Auch eine Antwort in unerwarteter
+        // Form (TypeError) soll weich fallen, statt den Ablauf mit einem
+        // ewigen „Ich denk nach …" stehen zu lassen.
+        last = const AiUnavailableException(
+          'Die KI hat etwas Unverständliches geantwortet.',
+        );
+        AppLogger.error(
+          'Stufe ${stage.runtimeType} unerwartet gescheitert',
+          scope: 'ai',
+          error: error,
+          stackTrace: stackTrace,
+        );
       }
     }
 

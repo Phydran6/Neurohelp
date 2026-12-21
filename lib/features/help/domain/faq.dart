@@ -266,8 +266,10 @@ abstract final class FaqCatalog {
       id: 'zwei-faktor',
       question: 'Was ist die Zwei-Faktor-Anmeldung und muss ich die haben?',
       answer:
-          'Nein, sie ist freiwillig. Sie verlangt beim Anmelden zusätzlich '
-          'einen Code aus einer Authenticator-App. Du kannst sie im '
+          'Nein, sie ist freiwillig. Wer dein Passwort kennt, kann damit '
+          'allein weder das Passwort ändern noch dein Konto löschen: Dafür '
+          'braucht es zusätzlich einen Code aus deiner Authenticator-App. Du '
+          'kannst sie im '
           'Onboarding überspringen und jederzeit in den Einstellungen '
           'nachholen – oder wieder entfernen.',
       keywords: ['2fa', 'mfa', 'zwei-faktor', 'authenticator', 'totp'],

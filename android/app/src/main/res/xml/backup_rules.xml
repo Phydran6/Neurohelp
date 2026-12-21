@@ -13,6 +13,11 @@
     angelegt hat und die der User in den Einstellungen abschalten kann. Sie
     ist damit auch die einzige Stelle, an der ein "Ja" des Users haengt.
 
+    Warum "root" und "app_flutter": Der Dokumentenordner von Flutter ist auf
+    Android nicht files/ (das waere domain="file"), sondern getDir("flutter"),
+    also app_flutter/ direkt neben files/. Mit domain="file" zeigte die Regel
+    auf einen Ordner, den es nie gab - und es wurde nichts gesichert.
+
     Bewusst NICHT dabei:
       - databases/  - die Datenbank selbst. Sie steckt bereits in der
         Sicherungsdatei, und zwar in einer Form, die eine andere
@@ -22,5 +27,5 @@
         Geraet und nirgendwo sonst hin.
 -->
 <full-backup-content>
-    <include domain="file" path="Sicherungen/" />
+    <include domain="root" path="app_flutter/Sicherungen/" />
 </full-backup-content>

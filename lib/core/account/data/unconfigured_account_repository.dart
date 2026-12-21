@@ -81,6 +81,9 @@ class UnconfiguredAccountRepository implements AccountRepository {
   }) async => throw _unavailable;
 
   @override
+  Future<void> verifySecondFactor(String code) async => throw _unavailable;
+
+  @override
   Future<bool> hasMfa() async => false;
 
   @override
@@ -96,7 +99,22 @@ class UnconfiguredAccountRepository implements AccountRepository {
 /// Reset-Mail; das Konzept verlangt beides. Diese Umsetzung existiert, damit
 /// das Onboarding vollständig durchlaufbar und testbar ist.
 class LocalAccountRepository implements AccountRepository {
-  LocalAccountRepository({this.needsConfirmation = false});
+  LocalAccountRepository({
+    this.needsConfirmation = false,
+    this.enforcesSecondFactor = false,
+  });
+
+  /// Ob heikle Aktionen wie beim echten Backend erst nach
+  /// [verifySecondFactor] gehen, sobald ein Faktor eingerichtet ist.
+  final bool enforcesSecondFactor;
+
+  bool _secondFactorShown = false;
+
+  void _requireSecondFactor() {
+    if (!enforcesSecondFactor || _mfaFactorId == null) return;
+    if (_secondFactorShown) return;
+    throw const AccountException(AccountFailure.secondFactorRequired);
+  }
 
   /// Ob der Bestätigungs-Schritt mitgespielt werden soll. Für Tests.
   final bool needsConfirmation;
@@ -228,11 +246,15 @@ class LocalAccountRepository implements AccountRepository {
       );
     }
 
-    return _account ??= Account(
+    final account = _account ??= Account(
       id: 'local',
       username: email.split('@').first,
       email: email.trim(),
     );
+    // Wie beim echten Backend: Die Sitzung steht schon, erst das Setzen des
+    // Passworts scheitert.
+    _requireSecondFactor();
+    return account;
   }
 
   @override
@@ -251,6 +273,7 @@ class LocalAccountRepository implements AccountRepository {
         'Dafür musst du angemeldet sein.',
       );
     }
+    _requireSecondFactor();
     return account;
   }
 
@@ -276,13 +299,28 @@ class LocalAccountRepository implements AccountRepository {
   }
 
   @override
+  Future<void> verifySecondFactor(String code) async {
+    if (code.trim() != testCode) {
+      throw const AccountException(
+        AccountFailure.invalidCode,
+        'Der Code hat nicht gepasst.',
+      );
+    }
+    _secondFactorShown = true;
+  }
+
+  @override
   Future<bool> hasMfa() async => _mfaFactorId != null;
 
   @override
-  Future<void> removeMfa() async => _mfaFactorId = null;
+  Future<void> removeMfa() async {
+    _requireSecondFactor();
+    _mfaFactorId = null;
+  }
 
   @override
   Future<bool> deleteAccount() async {
+    _requireSecondFactor();
     _account = null;
     _registered = null;
     _mfaFactorId = null;

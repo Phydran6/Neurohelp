@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-**Neurohelp** · Stand: 21. August 2026
+**Neurohelp** · Stand: 21. Dezember 2026
 
 Diese Erklärung beschreibt, welche Daten die App verarbeitet. Sie ist absichtlich
 kurz, weil die App absichtlich wenig überträgt.
@@ -117,6 +117,11 @@ E-Mail-Adresse, keine Gerätekennung.
 Sprachmodell-Anbieter – **Anthropic** (Claude) oder **OpenAI** (GPT), je nach
 Konfiguration. Beide verarbeiten Anfragen auch in den USA. Grundlage sind die
 Standardvertragsklauseln der EU-Kommission.
+
+**Zusätzlich gezählt:** wie oft dein Konto in der laufenden Stunde und am
+laufenden Tag gefragt hat – nur die Anzahl, nie der Inhalt. Das schützt uns vor
+einer Kostenexplosion durch Missbrauch. Der Zähler überschreibt sich selbst und
+verschwindet mit deinem Konto. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO.
 
 **Wie lange:** Wir speichern diese Texte nicht. Die Anbieter halten Anfragen
 nach eigenen Angaben zur Missbrauchserkennung befristet vor und nutzen

@@ -35,6 +35,13 @@ abstract final class BackupCodec {
   static const int _gzipFirst = 0x1f;
   static const int _gzipSecond = 0x8b;
 
+  /// Mehr entpackt die App nicht.
+  ///
+  /// Eine echte Sicherung ist Text und liegt weit darunter. Ohne Grenze
+  /// reicht eine winzige, böse gepackte Datei, um den Speicher des Telefons
+  /// zu füllen und die App abzuschießen.
+  static const int maxUnpackedBytes = 100 * 1024 * 1024;
+
   static Uint8List encode(BackupDocument document) {
     final json = jsonEncode(document.toJson());
     return Uint8List.fromList(gzip.encode(utf8.encode(json)));
@@ -44,7 +51,10 @@ abstract final class BackupCodec {
   ///
   /// Nimmt gepacktes und ungepacktes JSON an. Wirft
   /// [BackupFormatException], wenn beides nicht aufgeht.
-  static BackupDocument decode(List<int> bytes) {
+  static BackupDocument decode(
+    List<int> bytes, {
+    int maxBytes = maxUnpackedBytes,
+  }) {
     if (bytes.isEmpty) {
       throw const BackupFormatException(
         BackupProblem.damaged,
@@ -60,7 +70,7 @@ abstract final class BackupCodec {
     final packed =
         bytes.length > 1 && bytes[0] == _gzipFirst && bytes[1] == _gzipSecond;
 
-    final text = _text(bytes, packed: packed);
+    final text = _text(bytes, packed: packed, maxBytes: maxBytes);
 
     final Object? raw;
     try {
@@ -79,9 +89,13 @@ abstract final class BackupCodec {
     return BackupDocument.fromJson(raw);
   }
 
-  static String _text(List<int> bytes, {required bool packed}) {
+  static String _text(
+    List<int> bytes, {
+    required bool packed,
+    required int maxBytes,
+  }) {
     try {
-      return utf8.decode(packed ? gzip.decode(bytes) : bytes);
+      return utf8.decode(packed ? _unpack(bytes, maxBytes) : bytes);
     } on FormatException catch (error) {
       throw BackupFormatException(
         BackupProblem.damaged,
@@ -89,6 +103,21 @@ abstract final class BackupCodec {
         technical: error.message,
       );
     }
+  }
+
+  /// Entpackt häppchenweise und hört auf, sobald es zu viel wird.
+  static List<int> _unpack(List<int> bytes, int maxBytes) {
+    final limited = _LimitedSink(maxBytes);
+    final input = gzip.decoder.startChunkedConversion(limited);
+    // Kleine Stücke: Ein einziges großes würde der Decoder am Stück
+    // entpacken, und die Grenze käme zu spät.
+    const step = 16 * 1024;
+    for (var start = 0; start < bytes.length; start += step) {
+      final end = start + step < bytes.length ? start + step : bytes.length;
+      input.add(bytes.sublist(start, end));
+    }
+    input.close();
+    return limited.takeBytes();
   }
 
   /// Ein Dateiname mit Datum drin, damit mehrere Sicherungen nebeneinander
@@ -100,4 +129,29 @@ abstract final class BackupCodec {
         '-${two(moment.hour)}${two(moment.minute)}';
     return 'neurohelp-sicherung-$stamp.$fileExtension';
   }
+}
+
+/// Sammelt Entpacktes und bricht ab, wenn die Grenze überschritten ist.
+class _LimitedSink implements Sink<List<int>> {
+  _LimitedSink(this._limit);
+
+  final int _limit;
+  final BytesBuilder _bytes = BytesBuilder(copy: false);
+
+  @override
+  void add(List<int> data) {
+    if (_bytes.length + data.length > _limit) {
+      throw BackupFormatException(
+        BackupProblem.damaged,
+        'Diese Datei ist viel zu groß für eine Sicherung von Neurohelp.',
+        technical: 'entpackt mehr als $_limit Bytes',
+      );
+    }
+    _bytes.add(data);
+  }
+
+  @override
+  void close() {}
+
+  List<int> takeBytes() => _bytes.takeBytes();
 }

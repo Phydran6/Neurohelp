@@ -12,6 +12,11 @@ name: iOS Signatur einrichten
 on:
   workflow_dispatch:
 
+# Nur lesen. Mehr braucht hier kein Schritt, und eine unterwanderte Action
+# könnte sonst mit dem Token ins Repository schreiben.
+permissions:
+  contents: read
+
 jobs:
   signing:
     name: Zertifikat und Profil erzeugen

@@ -16,6 +16,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0';
 import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts';
 
+import { needsSecondFactor } from '../_shared/assurance.ts';
 import { corsHeaders, handlePreflight } from '../_shared/cors.ts';
 
 interface DeleteResponse {
@@ -54,12 +55,25 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonError(401, 'Die Anmeldung ist abgelaufen.');
   }
 
+  // Löschen lässt sich nicht zurücknehmen. Wer einen zweiten Faktor hat,
+  // muss ihn deshalb zeigen – sonst reichte ein abgegriffenes Passwort. Die
+  // App fragt bei diesem Code nach und versucht es noch einmal.
+  const token = authorization.replace(/^Bearer\s+/i, '');
+  if (needsSecondFactor(token, user.factors)) {
+    return jsonError(
+      403,
+      'Dafür braucht es den Code aus der Authenticator-App.',
+      'insufficient_aal',
+    );
+  }
+
   const email = user.email ?? null;
 
   try {
     // Die Fremdschlüssel stehen auf `on delete cascade`; explizit zu löschen
     // ist trotzdem richtig: So bleibt nichts liegen, wenn jemand später eine
     // Tabelle ohne Kaskade ergänzt.
+    await admin.from('ai_usage').delete().eq('user_id', user.id);
     await admin.from('recovery_codes').delete().eq('user_id', user.id);
     await admin.from('profiles').delete().eq('id', user.id);
 
@@ -147,8 +161,8 @@ function jsonOk(payload: DeleteResponse): Response {
   });
 }
 
-function jsonError(status: number, message: string): Response {
-  return new Response(JSON.stringify({ error: message }), {
+function jsonError(status: number, message: string, code?: string): Response {
+  return new Response(JSON.stringify({ error: message, code }), {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });

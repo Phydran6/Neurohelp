@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neurohelp/core/backup/backup_vault.dart';
 
 /// Prüft das Android-Manifest.
 ///
@@ -205,8 +206,18 @@ void main() {
 
         expect(
           content,
-          contains('<include domain="file" path="Sicherungen/" />'),
-          reason: 'Muss zu DeviceBackupVault.folderName passen.',
+          contains(
+            '<include domain="root" '
+            'path="app_flutter/${DeviceBackupVault.folderName}/" />',
+          ),
+          reason:
+              'path_provider legt den Dokumentenordner auf Android nach '
+              'app_flutter/, nicht nach files/.',
+        );
+        expect(
+          content,
+          isNot(contains('domain="file"')),
+          reason: 'files/ ist der falsche Ort – dort liegt keine Sicherung.',
         );
         expect(
           content,

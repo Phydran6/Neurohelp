@@ -23,7 +23,12 @@ Siehe [docs/KONZEPT.md](../docs/KONZEPT.md), Abschnitte 13 und 14.
 - **MFA** per TOTP (RFC 6238) nur bei Einrichtung und sensiblen Aktionen
 - **Security Keys** (FIDO2 / WebAuthn) optional
 - Über das Backend laufen ausschließlich: KI-Verarbeitung, Reset-Mails, Kontoverwaltung
-- Die App spricht **nie** direkt mit KI-Anbietern – alle Aufrufe gehen über die Backend-Schicht
+- KI läuft im Standard über die Backend-Schicht, mit Obergrenze je Konto. Direkt vom Gerät zum
+  Anbieter geht es nur über OpenRouter oder einen selbst eingetragenen Server (Konzept, Abschnitt 17a)
+- **Bewusste Grenzen:** Die Sicherungsdatei ist nicht verschlüsselt. Ein mitgelieferter
+  OpenRouter-Schlüssel (`OPENROUTER_SHARED_KEY`) lässt sich aus der App auslesen und braucht deshalb
+  beim Anbieter ein hartes Ausgabenlimit. Die App-Sperre schützt vor neugierigen Blicken, nicht vor
+  jemandem mit vollem Zugriff auf ein entsperrtes oder gerootetes Gerät
 
 ## Secrets
 

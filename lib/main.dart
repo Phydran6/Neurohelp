@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'app/startup.dart';
+import 'core/account/auth_link.dart';
 import 'core/account/data/supabase_account_repository.dart';
 import 'core/account/data/unconfigured_account_repository.dart';
 import 'core/ai/ai_client.dart';
@@ -54,6 +55,7 @@ Future<void> main() async {
   // Nach dem ersten Bild, nicht davor: Updates sind nie so eilig, dass der
   // Start darauf warten müsste.
   unawaited(_startUpdates(services));
+  unawaited(services.files.clearLeftovers());
 }
 
 /// Alles, was vor dem ersten Bild stehen muss.
@@ -215,12 +217,13 @@ Future<SupabaseClient?> _connectBackend() async {
     final supabase = await Supabase.initialize(
       url: config.supabaseUrl,
       publishableKey: config.supabaseKey,
-      // Ohne das versucht Supabase, Bestätigungs- und Reset-Links über den
-      // Browser zurück in die App zu holen. Neurohelp arbeitet stattdessen
-      // mit Codes aus der Mail: Die tippt man ab, und sie funktionieren
-      // auch dann, wenn der Link im falschen Browser landet.
+      // Der gedachte Weg ist der Code aus der Mail: Den tippt man ab, und er
+      // funktioniert auch, wenn der Link im falschen Browser landet. Der
+      // Link bleibt der Notausgang – aber nur mit PKCE und nur in der Form,
+      // die [isTrustedAuthLink] durchlässt.
       authOptions: const FlutterAuthClientOptions(
-        authFlowType: AuthFlowType.implicit,
+        authFlowType: AuthFlowType.pkce,
+        detectSessionInUriPredicate: isTrustedAuthLink,
       ),
     ).timeout(_backendTimeout);
     return supabase.client;

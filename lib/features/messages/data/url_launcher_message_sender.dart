@@ -46,7 +46,12 @@ class UrlLauncherMessageSender implements MessageSender {
         // Beim Kontaktformular kann die App nur die Seite öffnen. Das
         // Ausfüllen selbst ist laut Konzept (Abschnitt 21) noch offen.
         final parsed = Uri.tryParse(recipient);
-        return parsed != null && parsed.hasScheme ? parsed : null;
+        // Nur Webseiten: Eine andere Adressart (`intent:`, `tel:`) hat in
+        // diesem Feld nichts verloren und würde eine fremde App starten.
+        return parsed != null &&
+                (parsed.scheme == 'https' || parsed.scheme == 'http')
+            ? parsed
+            : null;
     }
   }
 }

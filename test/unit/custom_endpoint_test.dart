@@ -334,4 +334,67 @@ void main() {
       );
     });
   });
+
+  group('Heimnetz', () {
+    String? problemFor(String host) => CustomAiEndpoint(
+      kind: CustomEndpointKind.openAiCompatible,
+      baseUrl: 'http://$host/v1',
+      model: 'llama3.1',
+      apiKey: 'geheim',
+    ).problem;
+
+    test('ein Schlüssel darf unverschlüsselt nur ins eigene Netz', () {
+      for (final host in [
+        'localhost',
+        '127.0.0.1',
+        '10.0.0.5:3000',
+        '192.168.1.10',
+        '172.16.0.1',
+        '172.31.255.1',
+        'server.local',
+      ]) {
+        expect(problemFor(host), isNull, reason: host);
+      }
+    });
+
+    test('eine Adresse, die nur so anfängt, zählt nicht dazu', () {
+      for (final host in [
+        '10.example.com',
+        '192.168.evil.com',
+        '127.0.0.1.evil.com',
+        '172.32.0.1',
+        '172.16.evil.com',
+        '8.8.8.8',
+      ]) {
+        expect(problemFor(host), contains('https://'), reason: host);
+      }
+    });
+  });
+
+  test('eine Antwort in unerwarteter Form ist ein Fehler, kein Absturz', () {
+    final account = CustomEndpointAccount(
+      store: InMemoryCustomEndpointStore(),
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'choices': [
+              {
+                'message': {
+                  'content': [
+                    {'type': 'text', 'text': 'x'},
+                  ],
+                },
+              },
+            ],
+          }),
+          200,
+        ),
+      ),
+    );
+
+    expect(
+      account.complete(openAi, system: 's', input: 'i'),
+      throwsA(isA<CustomEndpointException>()),
+    );
+  });
 }

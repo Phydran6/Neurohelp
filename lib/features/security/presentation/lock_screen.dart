@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/di/app_services.dart';
 import '../../../core/security/app_lock.dart';
+import '../../../core/security/unlock_attempts.dart';
 import '../../../shared/widgets/big_action_button.dart';
 
 /// Der Bildschirm beim Öffnen der App (Konzept, Abschnitt 13).
@@ -32,21 +33,15 @@ class _LockScreenState extends State<LockScreen> {
   /// Versprechen und der Knopf bleibt weg.
   bool _hasRecovery = false;
 
-  /// Fehlversuche seit dem Öffnen dieses Bildschirms.
-  int _failures = 0;
-
-  /// Bis wann nach vielen Fehlversuchen eine kurze Pause gilt.
+  /// Fehlversuche samt laufender Pause.
   ///
-  /// Keine Strafe und kein Countdown-Druck: Die Pause bremst nur ein
-  /// maschinelles Durchprobieren. Sie hängt an der Uhrzeit statt an einem
-  /// Timer, damit nichts im Hintergrund weiterläuft.
-  DateTime? _pausedUntil;
+  /// Der Stand wird bei jedem Versuch aus dem sicheren Speicher gelesen –
+  /// Schließen und Neuöffnen setzt ihn nicht zurück. Hier liegt er
+  /// zusätzlich, falls der Speicher einmal nicht mitspielt.
+  UnlockAttempts _attempts = UnlockAttempts.none;
 
   /// Verhindert doppeltes Prüfen, solange die Ableitung noch rechnet.
   bool _checking = false;
-
-  static const _attemptsBeforePause = 5;
-  static const _pause = Duration(seconds: 30);
 
   @override
   void didChangeDependencies() {
@@ -75,10 +70,12 @@ class _LockScreenState extends State<LockScreen> {
   }
 
   Future<void> _tryBiometrics() async {
-    final result = await AppScope.of(context).lock.unlockWithBiometrics();
-    if (!mounted) return;
+    final lock = AppScope.of(context).lock;
+    final result = await lock.unlockWithBiometrics();
 
     if (result == UnlockResult.success) {
+      await lock.saveAttempts(UnlockAttempts.none);
+      if (!mounted) return;
       widget.onUnlocked();
     }
     // Alles andere führt still auf die PIN. Kein Fehlertext – der User hat
@@ -87,42 +84,61 @@ class _LockScreenState extends State<LockScreen> {
 
   Future<void> _submit() async {
     if (_checking) return;
+    setState(() => _checking = true);
 
-    final pausedUntil = _pausedUntil;
-    if (pausedUntil != null && DateTime.now().isBefore(pausedUntil)) {
+    try {
+      await _check();
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  Future<void> _check() async {
+    final lock = AppScope.of(context).lock;
+    final input = _pin.text.trim();
+    final now = DateTime.now();
+
+    final stored = await lock.readAttempts();
+    if (stored.failures >= _attempts.failures) _attempts = stored;
+
+    final clamped = _attempts.clampedTo(now);
+    if (!identical(clamped, _attempts)) {
+      _attempts = clamped;
+      await lock.saveAttempts(clamped);
+    }
+    if (!mounted) return;
+
+    final wait = _attempts.remaining(now);
+    if (wait > Duration.zero) {
       setState(
         () => _error =
-            'Kurz durchatmen – in ein paar Sekunden geht es weiter. '
+            'Kurz durchatmen – ${_inWords(wait)} geht es weiter. '
             'Danach kannst du es in Ruhe nochmal versuchen.',
       );
       return;
     }
 
-    final lock = AppScope.of(context).lock;
-    final input = _pin.text.trim();
-
-    _checking = true;
-    final UnlockResult result;
-    try {
-      result = _recovery
-          ? await lock.unlockWithRecoveryCode(input)
-          : await lock.unlockWithPin(input);
-    } finally {
-      _checking = false;
-    }
-    if (!mounted) return;
+    final result = _recovery
+        ? await lock.unlockWithRecoveryCode(input)
+        : await lock.unlockWithPin(input);
 
     switch (result) {
       case UnlockResult.success:
-        widget.onUnlocked();
+        await lock.saveAttempts(UnlockAttempts.none);
+        if (mounted) widget.onUnlocked();
       case UnlockResult.failed:
-        _failures++;
-        final pause = _failures % _attemptsBeforePause == 0;
-        if (pause) _pausedUntil = DateTime.now().add(_pause);
+        final failedAt = DateTime.now();
+        _attempts = _attempts.afterFailure(failedAt);
+        // Erst merken, dann Bescheid sagen: Sonst ließe sich der Zähler
+        // durch schnelles Schließen umgehen.
+        await lock.saveAttempts(_attempts);
+        if (!mounted) return;
+
+        final pause = _attempts.remaining(failedAt);
         setState(() {
-          _error = pause
+          _error = pause > Duration.zero
               ? 'Das hat jetzt ein paar Mal nicht gepasst. Gönn dir eine '
-                    'halbe Minute Pause, dann geht es weiter.'
+                    'kleine Pause, ${_inWords(pause)} geht es weiter.'
               : _recovery
               ? 'Dieser Code passt nicht – oder er ist schon verbraucht.'
               : 'Das war nicht die richtige PIN.';
@@ -130,12 +146,19 @@ class _LockScreenState extends State<LockScreen> {
         });
       case UnlockResult.unavailable:
       case UnlockResult.cancelled:
+        if (!mounted) return;
         setState(
           () => _error = _recovery
               ? 'Es sind keine Wiederherstellungs-Codes hinterlegt.'
               : 'Es ist keine PIN hinterlegt.',
         );
     }
+  }
+
+  /// „in etwa 5 Minuten" – ungefähr reicht, ein Countdown macht nur Druck.
+  static String _inWords(Duration wait) {
+    if (wait.inSeconds <= 60) return 'in weniger als einer Minute';
+    return 'in etwa ${(wait.inSeconds / 60).ceil()} Minuten';
   }
 
   void _toggleRecovery() {
@@ -214,7 +237,9 @@ class _LockScreenState extends State<LockScreen> {
               BigActionButton(
                 key: const Key('lock_submit'),
                 label: 'Entsperren',
-                onPressed: _pin.text.trim().isEmpty ? null : _submit,
+                onPressed: _pin.text.trim().isEmpty || _checking
+                    ? null
+                    : _submit,
               ),
               const SizedBox(height: 8),
               if (!_recovery &&

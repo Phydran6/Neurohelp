@@ -7,6 +7,13 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Direkt zurück in die App, aus der eine Aufgabe kam** (Android). Wurde aus
+  einer Benachrichtigung eine Aufgabe, steht beim Zerlegen, bei jedem Schritt
+  und am Ende ein Knopf wie „Gmail öffnen“. Er öffnet die App, nicht die
+  einzelne Nachricht. Geht auch bei Aufgaben, die du schon hast
+
 ### Security
 
 - **Die App-Sperre greift auch nach einer längeren Pause.** Warst du mehr als

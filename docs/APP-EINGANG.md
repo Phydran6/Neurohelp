@@ -22,6 +22,17 @@ Damit wird z. B. jede Mail oder jede WhatsApp-Nachricht zur Aufgabe, ohne
 dass man sie abtippen muss. Der volle Text landet als Notiz in der Historie
 der Aufgabe.
 
+## Zurück in die App
+
+Eine Aufgabe aus einer Benachrichtigung weiß, aus welcher App sie kam (der
+Paketname steht im Protokoll des Vorgangs). Beim Zerlegen, im Fokus-Modus und
+nach dem letzten Schritt gibt es deshalb einen Knopf „Gmail öffnen“.
+
+- Er öffnet **die App, nicht die einzelne Nachricht**. Der direkte Sprung
+  hängt an der Benachrichtigung selbst und geht nicht mehr, wenn sie weg ist
+- Ist die App nicht installiert, fehlt der Knopf. Dasselbe gilt für selbst
+  angelegte Aufgaben
+
 ## Wie die App mitliest
 
 Android erlaubt das nur über einen **Benachrichtigungs-Zugriff**

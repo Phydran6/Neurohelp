@@ -126,6 +126,13 @@ abstract interface class CaptureBridge {
   /// Entfernt abgeholte oder verworfene Einträge.
   Future<void> remove(List<String> ids);
 
+  /// Die App hinter einem Paketnamen – oder `null`, wenn sie sich hier nicht
+  /// öffnen lässt (deinstalliert, anderes Gerät, iOS).
+  Future<CaptureApp?> launchableApp(String packageName);
+
+  /// Holt die App nach vorn. `false`, wenn es nicht geklappt hat.
+  Future<bool> openApp(String packageName);
+
   /// Alles weg – für „Konto löschen".
   Future<void> wipe();
 }
@@ -154,6 +161,12 @@ class NoCaptureBridge implements CaptureBridge {
 
   @override
   Future<void> remove(List<String> ids) async {}
+
+  @override
+  Future<CaptureApp?> launchableApp(String packageName) async => null;
+
+  @override
+  Future<bool> openApp(String packageName) async => false;
 
   @override
   Future<void> wipe() async {}

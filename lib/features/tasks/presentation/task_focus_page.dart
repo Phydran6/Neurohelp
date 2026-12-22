@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/companion/tone_texts.dart';
 import '../../../core/di/app_services.dart';
 import '../../../shared/widgets/big_action_button.dart';
+import '../../capture/domain/capture.dart';
+import '../../capture/presentation/open_source_app_button.dart';
 import '../domain/task_node.dart';
 
 /// Der Fokus-Modus (Konzept, Abschnitt 11, Schritt 3).
@@ -22,13 +24,25 @@ class TaskFocusPage extends StatefulWidget {
 
 class _TaskFocusPageState extends State<TaskFocusPage> {
   TaskNode? _step;
+
+  /// Die App, aus der die Aufgabe kam. `null` bei selbst angelegten.
+  CaptureApp? _sourceApp;
   bool _loading = true;
   bool _done = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_loading) _load();
+    if (_loading) _open();
+  }
+
+  /// Die Herkunft ändert sich nicht – einmal nachsehen genügt.
+  Future<void> _open() async {
+    _sourceApp = await AppScope.of(
+      context,
+    ).captureInbox.sourceApp(widget.entryId);
+    if (!mounted) return;
+    await _load();
   }
 
   Future<void> _load() async {
@@ -65,7 +79,11 @@ class _TaskFocusPageState extends State<TaskFocusPage> {
           child: _loading
               ? const SizedBox.shrink()
               : _done
-              ? _AllDone(key: const Key('focus_done'), text: texts.allDone)
+              ? _AllDone(
+                  key: const Key('focus_done'),
+                  text: texts.allDone,
+                  sourceApp: _sourceApp,
+                )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -113,6 +131,10 @@ class _TaskFocusPageState extends State<TaskFocusPage> {
                                     ),
                                   ),
                                 ],
+                                if (_sourceApp case final app?) ...[
+                                  const SizedBox(height: 24),
+                                  Center(child: OpenSourceAppButton(app: app)),
+                                ],
                               ],
                             ),
                           ),
@@ -143,9 +165,10 @@ class _TaskFocusPageState extends State<TaskFocusPage> {
 }
 
 class _AllDone extends StatelessWidget {
-  const _AllDone({required this.text, super.key});
+  const _AllDone({required this.text, this.sourceApp, super.key});
 
   final String text;
+  final CaptureApp? sourceApp;
 
   @override
   Widget build(BuildContext context) {
@@ -167,6 +190,10 @@ class _AllDone extends StatelessWidget {
           style: theme.textTheme.headlineSmall,
         ),
         const SizedBox(height: 32),
+        if (sourceApp case final app?) ...[
+          Center(child: OpenSourceAppButton(app: app)),
+          const SizedBox(height: 12),
+        ],
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Zurück'),

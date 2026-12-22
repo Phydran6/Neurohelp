@@ -12,6 +12,10 @@ import 'capture.dart';
 class CaptureInbox {
   CaptureInbox(this._bridge, this._tasks, this._history);
 
+  /// Unter diesem Schlüssel steht im Protokoll, aus welcher App die Aufgabe
+  /// kam. Liegt schon in gespeicherten Protokollen – nicht umbenennen.
+  static const _sourceKey = 'source';
+
   final CaptureBridge _bridge;
   final TaskRepository _tasks;
   final HistoryRepository _history;
@@ -70,11 +74,25 @@ class CaptureInbox {
       entryId,
       HistoryEventKind.noteAdded,
       note: full.isEmpty ? 'Aus $source.' : 'Aus $source:\n$full',
-      data: {'source': item.packageName},
+      data: {_sourceKey: item.packageName},
     );
     if (removeFromBridge) await _bridge.remove([item.id]);
     return entryId;
   }
+
+  /// Die App, aus der eine Aufgabe kam – für den Weg dorthin zurück.
+  ///
+  /// `null`, wenn die Aufgabe selbst angelegt wurde oder die App auf diesem
+  /// Gerät nicht (mehr) zu öffnen ist. Dann gibt es keinen Knopf.
+  Future<CaptureApp?> sourceApp(String entryId) async {
+    for (final event in await _history.eventsFor(entryId)) {
+      final source = event.data[_sourceKey];
+      if (source is String) return _bridge.launchableApp(source);
+    }
+    return null;
+  }
+
+  Future<bool> openApp(CaptureApp app) => _bridge.openApp(app.packageName);
 
   Future<void> dismiss(CapturedItem item) => _bridge.remove([item.id]);
 }

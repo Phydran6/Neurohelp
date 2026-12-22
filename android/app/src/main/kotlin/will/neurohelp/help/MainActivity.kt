@@ -268,6 +268,16 @@ class MainActivity : FlutterFragmentActivity() {
                 store.remove(call.argument<List<String>>("ids") ?: emptyList())
                 result.success(null)
             }
+            // Zurueck in die App, aus der eine Aufgabe kam. Sichtbar ist sie
+            // ueber den LAUNCHER-Eintrag in <queries>.
+            "launchableLabel" -> {
+                val pkg = call.argument<String>("package")
+                result.success(pkg?.takeIf { launchIntent(it) != null }?.let { labelOf(it) })
+            }
+            "openApp" -> {
+                val intent = call.argument<String>("package")?.let { launchIntent(it) }
+                result.success(intent != null && open(intent))
+            }
             "wipe" -> {
                 store.wipe()
                 result.success(null)
@@ -275,6 +285,9 @@ class MainActivity : FlutterFragmentActivity() {
             else -> result.notImplemented()
         }
     }
+
+    private fun launchIntent(pkg: String): Intent? =
+        packageManager.getLaunchIntentForPackage(pkg)
 
     private fun labelOf(pkg: String): String = try {
         packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()

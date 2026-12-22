@@ -1,2 +1,3 @@
-• Deine Sicherung kommt auf Android jetzt wirklich bei Google an. Die App hat zwar von selbst gesichert, Android aber den falschen Ordner genannt. Nach einer Neuinstallation war deshalb nichts zum Zurückholen da. Bei der nächsten Gerätesicherung geht die Datei mit
-• Zwei-Faktor ist keine Sackgasse mehr. Wer sich neu angemeldet hatte, konnte sein Passwort nicht ändern und Zwei-Faktor nicht entfernen. Jetzt fragt die App in dem Moment nach dem Code aus deiner Authenticator-App …
+• Die App-Sperre greift auch nach einer längeren Pause. Warst du mehr als fünf Minuten in einer anderen App, fragt Neurohelp noch einmal nach dir. Kurz zur Mail oder zum Telefon und zurück kostet nichts, und was du offen hattest, ist danach noch da
+• Im App-Umschalter ist der Inhalt verdeckt, wenn die App-Sperre eingerichtet ist
+• Die Hilfe zu „PIN vergessen“ nennt jetzt die Wege, die es wirklich gibt. Bisher versprach sie einen, der nicht funktioniert

@@ -117,6 +117,17 @@ Ich habe während der Testphase viel verbessert: Abstürze beim Start behoben, v
 Die Hauptfunktionen wurden im Test genutzt und größtenteils positiv bewertet. Gefundene Fehler wurden behoben. Zusätzlich durchläuft jede Änderung automatische Tests, und der Start der App wird vor jeder Veröffentlichung geprüft.
 ```
 
+#### Antworten im Antrag, Schritt 4 „Zusätzliche Tests"
+
+Beschrieben werden soll der Unterschied zum vorigen geschlossenen Test.
+Nur nennen, was seitdem wirklich neu ist.
+
+**Was hast du dieses Mal anders gemacht?**
+
+```text
+Dieses Mal habe ich die App in kürzeren Abständen aktualisiert und gefundene Fehler direkt behoben, vor allem beim Start, bei der Datensicherung und der App-Sperre. Neu ist auch ein automatischer Test, der den Start der fertigen App auf einem Android-Emulator prüft.
+```
+
 **Organisationskonto:** Diese Hürde entfällt. Wenn das Projekt ohnehin unter
 einer Firma läuft, ist der Wechsel der Kontoart der schnellere Weg – er
 verlangt eine D-U-N-S-Nummer und dauert selbst ein paar Tage.

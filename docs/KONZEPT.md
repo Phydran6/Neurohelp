@@ -274,6 +274,8 @@ Daraus speist sich der Historie-Check am Anfang **jedes** Features.
 | **Biometrie** | Fingerabdruck / Gesichtsscan |
 | **PIN / Passwort** | Rückfallebene |
 
+War die App länger als fünf Minuten im Hintergrund, fragt sie erneut. Kürzere Wege – zur Mail, zum Telefon, zur Authenticator-App – kosten nichts. Angefangenes bleibt dabei stehen. Im App-Umschalter ist der Inhalt verdeckt.
+
 ### Ebene 2 – MFA (nur bei Einrichtung / sensiblen Aktionen)
 TOTP-Authenticator-Apps, mit geführter Anleitung. **Nicht** bei jedem Öffnen.
 

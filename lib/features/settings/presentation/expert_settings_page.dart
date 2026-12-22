@@ -820,8 +820,8 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
     Text('App-Sperre', style: theme.textTheme.titleMedium),
     const SizedBox(height: 8),
     Text(
-      'Einmal beim Öffnen, danach ist alles frei nutzbar. Eine Hürde, nicht '
-      'sieben.',
+      'Einmal beim Öffnen, danach ist alles frei nutzbar. Nach mehr als fünf '
+      'Minuten in einer anderen App fragt sie noch einmal.',
       style: theme.textTheme.bodyMedium?.copyWith(
         color: theme.colorScheme.onSurfaceVariant,
       ),

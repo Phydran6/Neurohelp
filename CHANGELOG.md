@@ -7,6 +7,20 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Security
+
+- **Die App-Sperre greift auch nach einer längeren Pause.** Warst du mehr als
+  fünf Minuten in einer anderen App, fragt Neurohelp noch einmal nach dir.
+  Kurz zur Mail oder zum Telefon und zurück kostet nichts, und was du offen
+  hattest, ist danach noch da
+- **Im App-Umschalter ist der Inhalt verdeckt**, wenn die App-Sperre
+  eingerichtet ist
+
+### Fixed
+
+- Die Hilfe zu „PIN vergessen“ nennt jetzt die Wege, die es wirklich gibt.
+  Bisher versprach sie einen, der nicht funktioniert
+
 ## [0.3.5] - 2026-12-21
 
 ### Fixed

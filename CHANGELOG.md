@@ -14,6 +14,8 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
   Danach bist du wieder genau da, wo du warst. Du musst das nicht nutzen, und
   mit „Nicht mehr zeigen“ oder in den Einstellungen ist der Hinweis aus
 
+## [0.3.6] - 2026-12-22
+
 ### Security
 
 - **Die App-Sperre greift auch nach einer längeren Pause.** Warst du mehr als
@@ -819,7 +821,8 @@ Phase 1 der Bau-Reihenfolge: Projekt-Setup Flutter + GitHub Actions
 - Issue- und Pull-Request-Vorlagen, Dependabot für pub, GitHub Actions und Gradle
 - MIT-Lizenz
 
-[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.3.5...HEAD
+[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.3.6...HEAD
+[0.3.6]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.6
 [0.3.5]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.5
 [0.3.4]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.4
 [0.3.3]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.3

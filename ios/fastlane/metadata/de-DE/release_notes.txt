@@ -1,3 +1,1 @@
-• Die App-Sperre greift auch nach einer längeren Pause. Warst du mehr als fünf Minuten in einer anderen App, fragt Neurohelp noch einmal nach dir. Kurz zur Mail oder zum Telefon und zurück kostet nichts, und was du offen hattest, ist danach noch da
-• Im App-Umschalter ist der Inhalt verdeckt, wenn die App-Sperre eingerichtet ist
-• Die Hilfe zu „PIN vergessen“ nennt jetzt die Wege, die es wirklich gibt. Bisher versprach sie einen, der nicht funktioniert
+• Antwortet die KI nicht, zeigt dir die App auf Wunsch einen Weg. Unter der Meldung steht dann ein Angebot, ein eigenes KI-Konto zu verbinden. Danach bist du wieder genau da, wo du warst. Du musst das nicht nutzen, und mit „Nicht mehr zeigen“ oder in den Einstellungen ist der Hinweis aus

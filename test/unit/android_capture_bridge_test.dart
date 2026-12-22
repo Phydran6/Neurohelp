@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neurohelp/features/capture/data/android_capture_bridge.dart';
+import 'package:neurohelp/features/capture/domain/capture.dart';
 
 /// Der Status aus dem nativen Teil.
 ///
@@ -41,6 +42,25 @@ void main() {
     expect(status.supported, isTrue);
     expect(status.enabled, isTrue);
     expect(status.accessGranted, isFalse);
+  });
+
+  test('der Sprung schickt App und Benachrichtigung mit', () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return true;
+    });
+
+    final opened = await const AndroidCaptureBridge().openSource(
+      const CaptureSource(
+        app: CaptureApp(packageName: 'com.whatsapp', label: 'WhatsApp'),
+        notificationId: 'abc',
+      ),
+    );
+
+    expect(opened, isTrue);
+    expect(calls.single.method, 'openSource');
+    expect(calls.single.arguments, {'package': 'com.whatsapp', 'id': 'abc'});
   });
 
   test('ältere Builds ohne den Schlüssel gelten als vorhanden', () async {

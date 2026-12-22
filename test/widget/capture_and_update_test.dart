@@ -136,7 +136,9 @@ void main() {
       await tester.pump();
       await tester.tap(button);
       await tester.pumpAndSettle();
-      expect(bridge.opened, ['com.google.android.gm']);
+      expect(bridge.opened.single.app.packageName, 'com.google.android.gm');
+      // Der Sprung zur Nachricht braucht die Id der Benachrichtigung.
+      expect(bridge.opened.single.notificationId, 'm1');
 
       await tester.tap(find.byKey(const Key('task_start')));
       await pumpUntil(tester, find.byKey(const Key('focus_step')));

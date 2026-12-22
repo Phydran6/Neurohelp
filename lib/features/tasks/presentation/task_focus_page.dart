@@ -26,7 +26,7 @@ class _TaskFocusPageState extends State<TaskFocusPage> {
   TaskNode? _step;
 
   /// Die App, aus der die Aufgabe kam. `null` bei selbst angelegten.
-  CaptureApp? _sourceApp;
+  CaptureSource? _source;
   bool _loading = true;
   bool _done = false;
 
@@ -38,9 +38,7 @@ class _TaskFocusPageState extends State<TaskFocusPage> {
 
   /// Die Herkunft ändert sich nicht – einmal nachsehen genügt.
   Future<void> _open() async {
-    _sourceApp = await AppScope.of(
-      context,
-    ).captureInbox.sourceApp(widget.entryId);
+    _source = await AppScope.of(context).captureInbox.sourceOf(widget.entryId);
     if (!mounted) return;
     await _load();
   }
@@ -82,7 +80,7 @@ class _TaskFocusPageState extends State<TaskFocusPage> {
               ? _AllDone(
                   key: const Key('focus_done'),
                   text: texts.allDone,
-                  sourceApp: _sourceApp,
+                  source: _source,
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -131,9 +129,11 @@ class _TaskFocusPageState extends State<TaskFocusPage> {
                                     ),
                                   ),
                                 ],
-                                if (_sourceApp case final app?) ...[
+                                if (_source case final source?) ...[
                                   const SizedBox(height: 24),
-                                  Center(child: OpenSourceAppButton(app: app)),
+                                  Center(
+                                    child: OpenSourceAppButton(source: source),
+                                  ),
                                 ],
                               ],
                             ),
@@ -165,10 +165,10 @@ class _TaskFocusPageState extends State<TaskFocusPage> {
 }
 
 class _AllDone extends StatelessWidget {
-  const _AllDone({required this.text, this.sourceApp, super.key});
+  const _AllDone({required this.text, this.source, super.key});
 
   final String text;
-  final CaptureApp? sourceApp;
+  final CaptureSource? source;
 
   @override
   Widget build(BuildContext context) {
@@ -190,8 +190,8 @@ class _AllDone extends StatelessWidget {
           style: theme.textTheme.headlineSmall,
         ),
         const SizedBox(height: 32),
-        if (sourceApp case final app?) ...[
-          Center(child: OpenSourceAppButton(app: app)),
+        if (source case final source?) ...[
+          Center(child: OpenSourceAppButton(source: source)),
           const SizedBox(height: 12),
         ],
         TextButton(

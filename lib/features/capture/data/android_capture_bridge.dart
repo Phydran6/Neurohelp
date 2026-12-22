@@ -95,8 +95,12 @@ class AndroidCaptureBridge implements CaptureBridge {
   }
 
   @override
-  Future<bool> openApp(String packageName) async =>
-      await _invoke<bool>('openApp', {'package': packageName}) ?? false;
+  Future<bool> openSource(CaptureSource source) async =>
+      await _invoke<bool>('openSource', {
+        'package': source.app.packageName,
+        'id': source.notificationId,
+      }) ??
+      false;
 
   @override
   Future<void> wipe() => _invoke<void>('wipe');

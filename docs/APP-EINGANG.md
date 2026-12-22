@@ -28,8 +28,15 @@ Eine Aufgabe aus einer Benachrichtigung weiß, aus welcher App sie kam (der
 Paketname steht im Protokoll des Vorgangs). Beim Zerlegen, im Fokus-Modus und
 nach dem letzten Schritt gibt es deshalb einen Knopf „Gmail öffnen“.
 
-- Er öffnet **die App, nicht die einzelne Nachricht**. Der direkte Sprung
-  hängt an der Benachrichtigung selbst und geht nicht mehr, wenn sie weg ist
+- Er springt **zur Nachricht selbst**, wie ein Tipp auf die Benachrichtigung.
+  Das geht auch, wenn sie schon weggewischt ist
+- Der Sprung (`PendingIntent`) lässt sich nicht speichern, er lebt nur im
+  Arbeitsspeicher (`NotificationLinks.kt`, höchstens 200). Nach einem
+  Neustart kommen nur die zurück, deren Benachrichtigung noch in der Leiste
+  steht. Sonst öffnet der Knopf **die App**
+- Wohin der Sprung führt, bestimmt die andere App. Manche öffnen nur ihre
+  Übersicht oder immer die neueste Nachricht
+- Aufgaben aus Versionen vor diesem Knopf kennen nur die App
 - Ist die App nicht installiert, fehlt der Knopf. Dasselbe gilt für selbst
   angelegte Aufgaben
 

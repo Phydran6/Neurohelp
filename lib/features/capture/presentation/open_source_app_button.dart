@@ -5,21 +5,22 @@ import '../domain/capture.dart';
 
 /// Der Weg zurück in die App, aus der eine Aufgabe kam.
 ///
-/// Öffnet die App, nicht die einzelne Nachricht: Die Benachrichtigung, die
-/// dorthin führen würde, ist meistens schon weg.
+/// Führt direkt zur Nachricht, solange Android den Sprung noch kennt, sonst
+/// in die App. Auf dem Knopf steht deshalb nur der Name der App – mehr lässt
+/// sich vorher nicht sicher versprechen.
 class OpenSourceAppButton extends StatelessWidget {
-  const OpenSourceAppButton({required this.app, super.key});
+  const OpenSourceAppButton({required this.source, super.key});
 
-  final CaptureApp app;
+  final CaptureSource source;
 
   Future<void> _open(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
-    final opened = await AppScope.of(context).captureInbox.openApp(app);
+    final opened = await AppScope.of(context).captureInbox.openSource(source);
     if (opened || !messenger.mounted) return;
 
     messenger.showSnackBar(
       SnackBar(
-        content: Text('${app.label} lässt sich gerade nicht öffnen.'),
+        content: Text('${source.app.label} lässt sich gerade nicht öffnen.'),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -30,6 +31,6 @@ class OpenSourceAppButton extends StatelessWidget {
     key: const Key('open_source_app'),
     onPressed: () => _open(context),
     icon: const Icon(Icons.open_in_new, size: 20),
-    label: Text('${app.label} öffnen'),
+    label: Text('${source.app.label} öffnen'),
   );
 }

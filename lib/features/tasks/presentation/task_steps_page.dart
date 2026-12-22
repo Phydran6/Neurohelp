@@ -49,7 +49,7 @@ class _TaskStepsPageState extends State<TaskStepsPage> {
   bool _saving = false;
 
   /// Die App, aus der die Aufgabe kam. `null` bei selbst angelegten.
-  CaptureApp? _sourceApp;
+  CaptureSource? _source;
 
   /// Der Einstieg ist überall derselbe: erst die Frage, dann das Feld
   /// (Konzept, Abschnitt 10, Schritt 2 – gilt für alle Features).
@@ -129,13 +129,13 @@ class _TaskStepsPageState extends State<TaskStepsPage> {
     final entryId = widget.entryId;
     if (entryId == null || _sourceRequested) return;
     _sourceRequested = true;
-    unawaited(_loadSourceApp(entryId));
+    unawaited(_loadSource(entryId));
   }
 
-  Future<void> _loadSourceApp(String entryId) async {
-    final app = await AppScope.of(context).captureInbox.sourceApp(entryId);
-    if (!mounted || app == null) return;
-    setState(() => _sourceApp = app);
+  Future<void> _loadSource(String entryId) async {
+    final source = await AppScope.of(context).captureInbox.sourceOf(entryId);
+    if (!mounted || source == null) return;
+    setState(() => _source = source);
   }
 
   @override
@@ -294,11 +294,11 @@ class _TaskStepsPageState extends State<TaskStepsPage> {
                           ),
                           // Noch mal nachlesen, worum es ging, bevor man es
                           // zerlegt. Was hier schon steht, bleibt stehen.
-                          if (_sourceApp case final app?) ...[
+                          if (_source case final source?) ...[
                             const SizedBox(height: 12),
                             Align(
                               alignment: Alignment.centerLeft,
-                              child: OpenSourceAppButton(app: app),
+                              child: OpenSourceAppButton(source: source),
                             ),
                           ],
                           const SizedBox(height: 28),

@@ -10,7 +10,7 @@ class FakeCaptureBridge extends NoCaptureBridge {
 
   /// Was auf dem Gerät installiert ist: Paketname → Name.
   final installed = <String, String>{};
-  final opened = <String>[];
+  final opened = <CaptureSource>[];
   bool openWorks = true;
 
   @override
@@ -22,8 +22,8 @@ class FakeCaptureBridge extends NoCaptureBridge {
   }
 
   @override
-  Future<bool> openApp(String packageName) async {
-    opened.add(packageName);
+  Future<bool> openSource(CaptureSource source) async {
+    opened.add(source);
     return openWorks;
   }
 

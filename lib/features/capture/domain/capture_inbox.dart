@@ -15,6 +15,7 @@ class CaptureInbox {
   /// Unter diesem Schlüssel steht im Protokoll, aus welcher App die Aufgabe
   /// kam. Liegt schon in gespeicherten Protokollen – nicht umbenennen.
   static const _sourceKey = 'source';
+  static const _notificationKey = 'notification';
 
   final CaptureBridge _bridge;
   final TaskRepository _tasks;
@@ -74,25 +75,29 @@ class CaptureInbox {
       entryId,
       HistoryEventKind.noteAdded,
       note: full.isEmpty ? 'Aus $source.' : 'Aus $source:\n$full',
-      data: {_sourceKey: item.packageName},
+      data: {_sourceKey: item.packageName, _notificationKey: item.id},
     );
     if (removeFromBridge) await _bridge.remove([item.id]);
     return entryId;
   }
 
-  /// Die App, aus der eine Aufgabe kam – für den Weg dorthin zurück.
+  /// Woher eine Aufgabe kam – für den Weg dorthin zurück.
   ///
   /// `null`, wenn die Aufgabe selbst angelegt wurde oder die App auf diesem
   /// Gerät nicht (mehr) zu öffnen ist. Dann gibt es keinen Knopf.
-  Future<CaptureApp?> sourceApp(String entryId) async {
+  Future<CaptureSource?> sourceOf(String entryId) async {
     for (final event in await _history.eventsFor(entryId)) {
       final source = event.data[_sourceKey];
-      if (source is String) return _bridge.launchableApp(source);
+      if (source is! String) continue;
+      final app = await _bridge.launchableApp(source);
+      if (app == null) return null;
+      final id = event.data[_notificationKey];
+      return CaptureSource(app: app, notificationId: id is String ? id : null);
     }
     return null;
   }
 
-  Future<bool> openApp(CaptureApp app) => _bridge.openApp(app.packageName);
+  Future<bool> openSource(CaptureSource source) => _bridge.openSource(source);
 
   Future<void> dismiss(CapturedItem item) => _bridge.remove([item.id]);
 }

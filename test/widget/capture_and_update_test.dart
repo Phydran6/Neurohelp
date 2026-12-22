@@ -148,6 +148,9 @@ void main() {
 
       await tester.tap(find.byKey(const Key('focus_complete')));
       await pumpUntil(tester, find.byKey(const Key('focus_done')));
+      // Mit Knopf schließt sich der Abschluss nicht von selbst.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
       await tester.tap(button);
       await tester.pumpAndSettle();
       expect(bridge.opened, hasLength(3));

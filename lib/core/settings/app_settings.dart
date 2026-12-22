@@ -59,6 +59,7 @@ class AppSettings {
     this.lastBackupAt,
     this.restoreOffered = false,
     this.updateMode = UpdateMode.auto,
+    this.aiAccessHint = true,
   });
 
   /// Ob das Onboarding vollständig durchlaufen wurde.
@@ -110,6 +111,14 @@ class AppSettings {
   /// nichts entscheiden muss (Konzept, Abschnitt 4 – DAU-Prinzip).
   final UpdateMode updateMode;
 
+  /// Ob die App anbietet, einen eigenen KI-Zugang einzurichten, wenn die KI
+  /// nicht antwortet.
+  ///
+  /// Ein Angebot, das sich nicht abstellen lässt, ist Druck (Konzept,
+  /// Abschnitt 4) – deshalb geht es direkt am Hinweis und in den
+  /// Einstellungen aus.
+  final bool aiAccessHint;
+
   /// Ob die App beim Start gesperrt ist.
   bool get isLocked => lockMethod != LockMethod.none;
 
@@ -129,6 +138,7 @@ class AppSettings {
     DateTime? lastBackupAt,
     bool? restoreOffered,
     UpdateMode? updateMode,
+    bool? aiAccessHint,
   }) {
     return AppSettings(
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
@@ -143,6 +153,7 @@ class AppSettings {
       lastBackupAt: lastBackupAt ?? this.lastBackupAt,
       restoreOffered: restoreOffered ?? this.restoreOffered,
       updateMode: updateMode ?? this.updateMode,
+      aiAccessHint: aiAccessHint ?? this.aiAccessHint,
     );
   }
 
@@ -160,7 +171,8 @@ class AppSettings {
       other.autoBackup == autoBackup &&
       other.lastBackupAt == lastBackupAt &&
       other.restoreOffered == restoreOffered &&
-      other.updateMode == updateMode;
+      other.updateMode == updateMode &&
+      other.aiAccessHint == aiAccessHint;
 
   @override
   int get hashCode => Object.hash(
@@ -176,5 +188,6 @@ class AppSettings {
     lastBackupAt,
     restoreOffered,
     updateMode,
+    aiAccessHint,
   );
 }

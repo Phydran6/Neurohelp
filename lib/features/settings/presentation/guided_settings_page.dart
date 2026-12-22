@@ -15,6 +15,7 @@ import '../../backup/presentation/backup_page.dart';
 import '../../help/presentation/help_page.dart';
 import '../../history/presentation/history_page.dart';
 import '../../security/presentation/mfa_setup_page.dart';
+import 'ai_access_page.dart';
 import 'change_password_tile.dart';
 import 'delete_account_tile.dart';
 import 'settings_page.dart';
@@ -415,6 +416,11 @@ class _GuidedSettingsPageState extends State<GuidedSettingsPage> {
         ListenableBuilder(
           listenable: openRouter,
           builder: (context, _) => _ownAiCard(theme, openRouter),
+        ),
+        const SizedBox(height: 8),
+        AiAccessHintSwitch(
+          value: _settings.aiAccessHint,
+          onChanged: (updated) => setState(() => _settings = updated),
         ),
       ],
     ];

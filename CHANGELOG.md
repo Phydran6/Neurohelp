@@ -15,6 +15,10 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
   auch wenn die Benachrichtigung schon weggewischt ist. Kennt Android den
   Sprung nicht mehr, etwa nach einem Neustart, öffnet sich die App. Bei
   Aufgaben, die du schon hast, geht es immer in die App
+- **Antwortet die KI nicht, zeigt dir die App auf Wunsch einen Weg.** Unter
+  der Meldung steht dann ein Angebot, ein eigenes KI-Konto zu verbinden.
+  Danach bist du wieder genau da, wo du warst. Du musst das nicht nutzen, und
+  mit „Nicht mehr zeigen“ oder in den Einstellungen ist der Hinweis aus
 
 ## [0.3.6] - 2026-12-22
 
@@ -29,6 +33,8 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Fixed
 
+- **„Alles erledigt“ steht jetzt mittig** und geht nach drei Sekunden von
+  selbst weg. „Zurück“ geht weiterhin sofort
 - Die Hilfe zu „PIN vergessen“ nennt jetzt die Wege, die es wirklich gibt.
   Bisher versprach sie einen, der nicht funktioniert
 

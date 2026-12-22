@@ -134,6 +134,52 @@ void main() {
 
     // Kein Lob, keine Gamification – nur eine Feststellung.
     expect(find.text('Alles abgehakt.'), findsOneWidget);
+
+    // Mittig auf dem Blatt, nicht am linken Rand.
+    final screen = tester.getCenter(find.byType(Scaffold).last);
+    expect(
+      tester.getCenter(find.text('Alles abgehakt.')).dx,
+      moreOrLessEquals(screen.dx, epsilon: 1),
+    );
+  });
+
+  testWidgets('der Abschluss geht nach kurzer Zeit von selbst weg', (
+    tester,
+  ) async {
+    final entryId = await services.tasks.createTask('Wäsche');
+    await services.tasks.addSteps(entryId, titles: ['Waschen']);
+
+    await pumpApp(tester);
+    await tester.tap(find.byKey(Key('task_open_$entryId')));
+    await pumpUntil(tester, find.byKey(const Key('focus_complete')));
+    await tester.tap(find.byKey(const Key('focus_complete')));
+    await pumpUntil(tester, find.byKey(const Key('focus_done')));
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('focus_done')), findsNothing);
+    expect(find.byKey(const Key('task_new')), findsOneWidget);
+  });
+
+  testWidgets('wer selbst zurückgeht, landet nur eine Seite weiter vorn', (
+    tester,
+  ) async {
+    final entryId = await services.tasks.createTask('Wäsche');
+    await services.tasks.addSteps(entryId, titles: ['Waschen']);
+
+    await pumpApp(tester);
+    await tester.tap(find.byKey(Key('task_open_$entryId')));
+    await pumpUntil(tester, find.byKey(const Key('focus_complete')));
+    await tester.tap(find.byKey(const Key('focus_complete')));
+    await pumpUntil(tester, find.byKey(const Key('focus_done')));
+
+    await tester.tap(find.byKey(const Key('focus_done_back')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('task_new')), findsOneWidget);
   });
 
   testWidgets('sagt auch, wenn die Historie nichts hergibt', (tester) async {

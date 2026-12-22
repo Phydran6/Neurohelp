@@ -60,6 +60,33 @@ Vorgehen:
 5. **Produktionszugriff beantragen** (eigener Menüpunkt, erscheint erst, wenn
    die Bedingung erfüllt ist)
 
+#### Antworten im Antrag, Schritt 1 „Dein geschlossener Test"
+
+Höchstens 300 Zeichen je Feld. Was in `[eckigen Klammern]` steht, weiß nur,
+wer den Test betreut hat: vor dem Absenden ersetzen oder streichen. Nichts
+eintragen, was nicht stimmt.
+
+**Wie hast du Nutzer für deinen geschlossenen Test angeworben?**
+
+```text
+Die Tester sind Freunde von mir. Ich habe sie persönlich angesprochen und über den Einladungslink zum geschlossenen Test hinzugefügt. Einen kostenpflichtigen Anbieter für Tests habe ich nicht beauftragt.
+```
+
+**Wie einfach oder schwierig war es, Tester anzuwerben?**
+Weder schwierig noch einfach
+
+**Beschreibe die Interaktionen der Tester**
+
+```text
+Die Tester haben die App auf ihren eigenen Android-Geräten im Alltag genutzt, so wie ich es von echten Nutzern erwarte. Ausprobiert wurden: [Aufgabe sortieren, Nachricht schreiben, Anruf erledigen, Termin klären]. Nicht oder kaum genutzt: [Funktion oder „nichts"].
+```
+
+**Fasse das Feedback zusammen und wie du es eingeholt hast**
+
+```text
+Das Feedback habe ich [persönlich und per Messenger] eingeholt. Die Tester kamen insgesamt gut zurecht. Gut fanden sie: [Punkt]. Aufgefallen ist: [Problem oder Wunsch, sonst „keine Fehler"]. Daraufhin geändert: [Änderung oder „nichts nötig"].
+```
+
 **Organisationskonto:** Diese Hürde entfällt. Wenn das Projekt ohnehin unter
 einer Firma läuft, ist der Wechsel der Kontoart der schnellere Weg – er
 verlangt eine D-U-N-S-Nummer und dauert selbst ein paar Tage.

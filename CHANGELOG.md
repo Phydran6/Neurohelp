@@ -18,6 +18,8 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Fixed
 
+- **„Alles erledigt“ steht jetzt mittig** und geht nach drei Sekunden von
+  selbst weg. „Zurück“ geht weiterhin sofort
 - Die Hilfe zu „PIN vergessen“ nennt jetzt die Wege, die es wirklich gibt.
   Bisher versprach sie einen, der nicht funktioniert
 

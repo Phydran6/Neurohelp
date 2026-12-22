@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/companion/tone_texts.dart';
@@ -142,36 +144,71 @@ class _TaskFocusPageState extends State<TaskFocusPage> {
   }
 }
 
-class _AllDone extends StatelessWidget {
+/// Der Abschluss: kurz Bescheid sagen, dann von selbst Platz machen.
+class _AllDone extends StatefulWidget {
   const _AllDone({required this.text, super.key});
 
   final String text;
 
   @override
+  State<_AllDone> createState() => _AllDoneState();
+}
+
+class _AllDoneState extends State<_AllDone> {
+  /// Lang genug zum Lesen, kurz genug, um nicht darauf zu warten.
+  static const _closeAfter = Duration(seconds: 3);
+
+  late final Timer _close;
+
+  @override
+  void initState() {
+    super.initState();
+    _close = Timer(_closeAfter, () {
+      // Nur die eigene Seite schließen. Liegt inzwischen etwas darüber oder
+      // ist „Zurück“ schon getippt, träfe `pop` die falsche.
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
+        Navigator.of(context).pop();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _close.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(
-          Icons.check_circle_outline,
-          size: 48,
-          color: theme.colorScheme.onSurfaceVariant,
+    // Ohne `Center` ist die Spalte nur so breit wie ihr Text und klebt links.
+    return Center(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.check_circle_outline,
+              size: 48,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 20),
+            // Feststellung, kein Lob. Konzept, Abschnitt 4: kein Coach.
+            Text(
+              widget.text,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 32),
+            TextButton(
+              key: const Key('focus_done_back'),
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Zurück'),
+            ),
+          ],
         ),
-        const SizedBox(height: 20),
-        // Feststellung, kein Lob. Konzept, Abschnitt 4: kein Coach.
-        Text(
-          text,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 32),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Zurück'),
-        ),
-      ],
+      ),
     );
   }
 }

@@ -7,6 +7,13 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Antwortet die KI nicht, zeigt dir die App auf Wunsch einen Weg.** Unter
+  der Meldung steht dann ein Angebot, ein eigenes KI-Konto zu verbinden.
+  Danach bist du wieder genau da, wo du warst. Du musst das nicht nutzen, und
+  mit „Nicht mehr zeigen“ oder in den Einstellungen ist der Hinweis aus
+
 ## [0.3.6] - 2026-12-22
 
 ### Security

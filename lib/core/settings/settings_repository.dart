@@ -42,4 +42,7 @@ abstract interface class SettingsRepository {
 
   /// Wie neue Versionen ankommen (nur Android-APK von GitHub).
   Future<AppSettings> setUpdateMode(UpdateMode mode);
+
+  /// Ob bei stummer KI der Weg zum eigenen Zugang angeboten wird.
+  Future<AppSettings> setAiAccessHint({required bool enabled});
 }

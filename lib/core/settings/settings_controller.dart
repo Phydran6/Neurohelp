@@ -81,6 +81,10 @@ class SettingsController extends ChangeNotifier implements SettingsRepository {
   Future<AppSettings> setUpdateMode(UpdateMode mode) =>
       _apply(_inner.setUpdateMode(mode));
 
+  @override
+  Future<AppSettings> setAiAccessHint({required bool enabled}) =>
+      _apply(_inner.setAiAccessHint(enabled: enabled));
+
   Future<AppSettings> _apply(Future<AppSettings> action) async {
     final settings = await action;
     _loaded = true;

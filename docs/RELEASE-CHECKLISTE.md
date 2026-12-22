@@ -103,6 +103,20 @@ Neurohelp zerlegt große Aufgaben in kleine Schritte und hilft beim Schreiben vo
 **Wie viele Installationen erwartest du im ersten Jahr?**
 Ich weiß es nicht
 
+#### Antworten im Antrag, Schritt 3 „Deine Produktionsbereitschaft"
+
+**Welche Änderungen hast du basierend auf dem geschlossenen Test vorgenommen?**
+
+```text
+Ich habe während der Testphase viel verbessert: Abstürze beim Start behoben, verständliche Fehlermeldungen ergänzt, die Sicherung und Wiederherstellung der Daten repariert, die App-Sperre verbessert und Fehler bei geänderten Android-Einstellungen wie fetter Schrift beseitigt.
+```
+
+**Wie bist du zu dem Schluss gekommen, dass deine App bereit ist?**
+
+```text
+Die Hauptfunktionen wurden im Test genutzt und größtenteils positiv bewertet. Gefundene Fehler wurden behoben. Zusätzlich durchläuft jede Änderung automatische Tests, und der Start der App wird vor jeder Veröffentlichung geprüft.
+```
+
 **Organisationskonto:** Diese Hürde entfällt. Wenn das Projekt ohnehin unter
 einer Firma läuft, ist der Wechsel der Kontoart der schnellere Weg – er
 verlangt eine D-U-N-S-Nummer und dauert selbst ein paar Tage.

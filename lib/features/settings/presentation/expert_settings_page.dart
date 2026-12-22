@@ -16,6 +16,7 @@ import '../../help/presentation/help_page.dart';
 import '../../history/presentation/history_page.dart';
 import '../../security/presentation/mfa_setup_page.dart';
 import '../../security/presentation/recovery_codes_page.dart';
+import 'ai_access_page.dart';
 import 'ai_endpoint_page.dart';
 import 'change_password_tile.dart';
 import 'delete_account_tile.dart';
@@ -561,6 +562,11 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
       ),
       const SizedBox(height: 16),
       _aiOrderNote(theme),
+      const SizedBox(height: 8),
+      AiAccessHintSwitch(
+        value: _settings.aiAccessHint,
+        onChanged: (updated) => setState(() => _settings = updated),
+      ),
     ],
   ];
 

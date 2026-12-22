@@ -171,6 +171,8 @@ void main() {
     await pumpUntil(tester, find.byKey(const Key('ai_error')));
     expect(find.textContaining('dann ohne'), findsOneWidget);
     expect(find.byKey(const Key('ai_ask')), findsOneWidget);
+    // Abbrechen ist kein Ausfall – also auch kein Angebot für ein Konto.
+    expect(find.byKey(const Key('ai_access_hint')), findsNothing);
   });
 
   group('Einstellungen', () {

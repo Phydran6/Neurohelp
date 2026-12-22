@@ -99,18 +99,36 @@ abstract final class FaqCatalog {
       answer:
           'Damit niemand anders deine Vorgänge sieht. Es wird einmal beim '
           'Öffnen gefragt – danach ist alles frei nutzbar. Eine Hürde, '
-          'nicht sieben.',
+          'nicht sieben.\n\n'
+          'Warst du länger als fünf Minuten in einer anderen App, fragt sie '
+          'noch einmal. Was du gerade offen hattest, ist danach noch da.',
       keywords: ['pin', 'biometrie', 'fingerabdruck', 'sperre', 'passwort'],
     ),
     FaqEntry(
       id: 'pin-vergessen',
       question: 'Ich habe meine PIN vergessen. Was jetzt?',
       answer:
-          'Melde dich mit deinem Konto neu an. Beim ersten Bildschirm gibt es '
-          '„Passwort vergessen": Du bekommst einen Code per '
-          'Mail, setzt damit ein neues Passwort und kannst danach eine neue '
-          'PIN vergeben.',
-      keywords: ['pin', 'vergessen', 'passwort', 'wiederherstellung'],
+          'Probier zuerst Fingerabdruck oder Gesicht, falls du das '
+          'eingeschaltet hast. Oder nimm einen deiner '
+          'Wiederherstellungs-Codes, wenn du welche angelegt hast: Der Knopf '
+          'dafür steht auf dem Sperrbildschirm. Bist du drin, vergibst du in '
+          'den Einstellungen eine neue PIN.\n\n'
+          'Geht beides nicht, bleibt nur, die App neu zu installieren. Das '
+          'löscht, was in ihr liegt. Zurück kommt es nur aus einer '
+          'Sicherung – aus einer Datei, die du selbst abgelegt hast, oder '
+          'aus der Sicherung deines Telefons. Dein Konto-Passwort öffnet die '
+          'Sperre nicht: Die PIN gibt es nur auf diesem Gerät.\n\n'
+          'Kommst du gerade noch rein? Dann leg dir '
+          'Wiederherstellungs-Codes an: in den Einstellungen unter „Ich '
+          'weiß, was ich tue", dort bei „App-Sperre".',
+      keywords: [
+        'pin',
+        'vergessen',
+        'passwort',
+        'wiederherstellung',
+        'code',
+        'sperre',
+      ],
     ),
     FaqEntry(
       id: 'bestaetigungs-code',

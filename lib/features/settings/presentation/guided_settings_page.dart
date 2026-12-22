@@ -559,7 +559,7 @@ class _GuidedSettingsPageState extends State<GuidedSettingsPage> {
       Text(
         _settings.isLocked
             ? 'Beim Öffnen fragt die App einmal nach dir. Danach ist alles '
-                  'frei benutzbar.'
+                  'frei benutzbar. Warst du länger weg, fragt sie noch einmal.'
             : 'Die App fragt beim Öffnen nichts. Das ist in Ordnung, wenn '
                   'nur du an dieses Handy gehst.',
         style: theme.textTheme.bodyMedium?.copyWith(

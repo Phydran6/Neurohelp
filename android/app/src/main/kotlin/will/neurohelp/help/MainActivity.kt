@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -26,11 +27,15 @@ import java.util.concurrent.Executors
 // Android braucht eine FragmentActivity. Ohne das schlaegt die App-Sperre
 // zur Laufzeit fehl (Konzept, Abschnitt 13).
 //
-// Dazu drei Kanaele zu nativem Code, der ohne Flutter laufen muss oder nur
-// nativ geht: Selbst-Update, Anruf-Overlay, Benachrichtigungen lesen.
+// Dazu vier Kanaele zu nativem Code, der ohne Flutter laufen muss oder nur
+// nativ geht: Selbst-Update, Anruf-Overlay, Benachrichtigungen lesen und die
+// Vorschau in der App-Uebersicht.
 class MainActivity : FlutterFragmentActivity() {
     private val background = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+
+    /** Ob die App-Uebersicht den Inhalt nicht zeigen soll. */
+    private var hiddenFromRecents = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -45,16 +50,42 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(messenger, "neurohelp/capture").setMethodCallHandler { call, result ->
             guarded(result) { handleCapture(call, result) }
         }
+        MethodChannel(messenger, "neurohelp/privacy").setMethodCallHandler { call, result ->
+            guarded(result) {
+                if (call.method == "hideFromRecents") {
+                    hideFromRecents(call.arguments == true)
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
     }
 
     override fun onResume() {
         super.onResume()
         AppVisibility.isVisible = true
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
     }
 
     override fun onPause() {
         AppVisibility.isVisible = false
+        // Vor Android 13 gibt es keinen eigenen Schalter fuer die Uebersicht.
+        // FLAG_SECURE verdeckt sie, sperrt aber auch Bildschirmfotos –
+        // deshalb nur, solange die App nicht vorn ist.
+        if (hiddenFromRecents && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
         super.onPause()
+    }
+
+    private fun hideFromRecents(hidden: Boolean) {
+        hiddenFromRecents = hidden
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!hidden)
+        }
     }
 
     override fun onDestroy() {

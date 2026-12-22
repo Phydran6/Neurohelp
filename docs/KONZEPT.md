@@ -441,6 +441,10 @@ falsch auffällt, ist schlimmer als gar keiner.
 > technisch nicht und wird es nicht geben (siehe „Verworfene Wege"). Wer ein
 > solches Abo hat, braucht zusätzlich einen Schlüssel für die Schnittstelle –
 > die App sagt das an der Stelle, an der man es sonst falsch verstehen würde.
+>
+> **Für Claude gibt es stattdessen eine Übergabe:** Die App reicht die fertige
+> Frage an die Claude-App weiter, der User bringt die Antwort zurück. Kein
+> Login, keine Zugangsdaten, keine Zusatzkosten.
 
 ### Warum OpenRouter
 - Offizieller OAuth-Login: die App tauscht einen Code gegen einen **nutzereigenen Schlüssel**. Der User sieht nie einen Schlüssel, kopiert nichts.

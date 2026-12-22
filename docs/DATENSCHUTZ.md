@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-**Neurohelp** · Stand: 21. Dezember 2026
+**Neurohelp** · Stand: 22. Dezember 2026
 
 Diese Erklärung beschreibt, welche Daten die App verarbeitet. Sie ist absichtlich
 kurz, weil die App absichtlich wenig überträgt.
@@ -161,6 +161,12 @@ ist er sofort weg; danach läuft die KI wieder über Punkt 3.
 **Wie lange:** Wir speichern nichts davon – wir bekommen nichts davon zu sehen.
 Was OpenRouter und der jeweilige Modellanbieter speichern, steht in deren eigenen
 Erklärungen; für dieses Konto bist du deren Vertragspartner, nicht wir.
+
+**Claude-App:** Wählst du stattdessen die Übergabe an die Claude-App, gibst du
+jede Frage selbst an Anthropic weiter und siehst vorher, was darin steht. Sie
+landet in deinem Claude-Chatverlauf, und es gelten die Einstellungen deines
+Claude-Kontos – auch dazu, ob mit deinen Chats trainiert werden darf. Neurohelp
+meldet sich dort nicht an und bekommt keine Zugangsdaten.
 
 ### 5. Update-Prüfung
 

@@ -577,12 +577,12 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
       key: const Key('settings_custom_ai'),
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.dns_outlined),
-      title: const Text('Eigenen KI-Server eintragen'),
+      title: const Text('Claude oder eigenen KI-Server nutzen'),
       subtitle: Text(
         endpoint == null
-            ? 'OpenWebUI, Ollama, LM Studio – oder ein Schlüssel von OpenAI '
-                  'bzw. Anthropic. Die Anfragen gehen dann direkt dorthin.'
-            : 'Verbunden: ${endpoint.label} (${endpoint.keyHint})',
+            ? 'Deine Claude-App ohne Zusatzkosten, ein Schlüssel von '
+                  'Anthropic oder OpenAI – oder OpenWebUI, Ollama, LM Studio.'
+            : 'Verbunden: ${endpoint.summary}',
       ),
       isThreeLine: true,
       onTap: () async {
@@ -600,7 +600,7 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
   /// wissen, welcher gefragt wird – und warum trotzdem nie eine
   /// Fehlermeldung kommt.
   Widget _aiOrderNote(ThemeData theme) => Text(
-    'Reihenfolge: eigener Server, dann dein OpenRouter-Zugang'
+    'Reihenfolge: was du hier selbst eingetragen hast, dann dein OpenRouter-Zugang'
     '${(AppConfig.instanceOrNull?.hasSharedAiKey ?? false) ? ', dann der fertige Zugang der App' : ''}'
     ', dann unsere gehostete KI. Fällt eine Stufe aus, geht es still eine '
     'tiefer – es fällt nie etwas aus, es wird höchstens einfacher.',

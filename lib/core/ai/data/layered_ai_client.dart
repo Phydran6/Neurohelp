@@ -75,6 +75,8 @@ class LayeredAiClient implements AiClient {
     for (final stage in usable) {
       try {
         return await action(stage);
+      } on AiCancelledException {
+        rethrow;
       } on AiUnavailableException catch (error) {
         last = error;
         AppLogger.info(

@@ -228,11 +228,25 @@ abstract final class FaqCatalog {
       keywords: ['einstellungen', 'experte', 'einfach', 'modus'],
     ),
     FaqEntry(
+      id: 'claude-abo',
+      question: 'Kann ich mein Claude-Abo benutzen?',
+      answer:
+          'Ja, über die Claude-App. Wähl sie in den Einstellungen unter „Ich '
+          'weiß, was ich tue" → „Claude oder eigenen KI-Server nutzen" aus. '
+          'Ein kostenloses Claude-Konto reicht auch.\n\n'
+          'Bittest du die KI um etwas, gibst du die fertige Frage an Claude '
+          'weiter, kopierst dort die Antwort und fügst sie hier ein.\n\n'
+          'Ganz von selbst geht es mit dem Abo nicht: Anthropic erlaubt '
+          'anderen Apps nicht, sich damit anzumelden. Automatisch läuft es '
+          'mit einem API-Schlüssel, der pro Anfrage kostet.',
+      keywords: ['claude', 'abo', 'pro', 'max', 'anthropic', 'claude-app'],
+    ),
+    FaqEntry(
       id: 'eigener-ki-server',
       question: 'Kann ich meine eigene KI benutzen – OpenWebUI, Ollama?',
       answer:
           'Ja. In den Einstellungen unter „Ich weiß, was ich tue" gibt es '
-          '„Eigenen KI-Server eintragen". Du gibst Adresse, Modell und – '
+          '„Claude oder eigenen KI-Server nutzen". Du gibst Adresse, Modell und – '
           'falls nötig – einen Schlüssel an; die App probiert es einmal aus, '
           'bevor sie es speichert.\n\n'
           'Unterstützt wird alles, was die OpenAI-Schnittstelle spricht '
@@ -240,7 +254,8 @@ abstract final class FaqCatalog {
           'Die Anfragen gehen dann direkt von deinem Gerät dorthin.\n\n'
           'Wichtig: Ein ChatGPT-Plus- oder Claude-Abo ist nicht dasselbe wie '
           'ein Schlüssel für die Schnittstelle. Die werden getrennt '
-          'abgerechnet.',
+          'abgerechnet. Für Claude gibt es deshalb auch den Weg über die '
+          'Claude-App.',
       keywords: [
         'ollama',
         'openwebui',

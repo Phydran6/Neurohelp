@@ -86,6 +86,23 @@ Im Test wurden alle Hauptfunktionen genutzt: Aufgaben in kleine Schritte zerlege
 Ich habe das Feedback direkt bei den Testern eingeholt. Es war zu allen Funktionen größtenteils positiv. Eigene Erfahrungen aus dem Test sind ebenfalls eingeflossen. Die App wurde während der Testphase laufend verbessert und aktualisiert.
 ```
 
+#### Antworten im Antrag, Schritt 2 „Deine App"
+
+**Welche Zielgruppe möchtest du mit deiner App erreichen?**
+
+```text
+Neurodivergente Menschen, zum Beispiel mit ADHS oder Autismus, und alle, denen Alltagsaufgaben wie Anrufe, Nachrichten oder Termine schwerfallen. Eine Diagnose ist nicht nötig. Die App ist ein Werkzeug zur Alltagsorganisation, kein Medizinprodukt.
+```
+
+**Beschreibe, welchen Mehrwert deine App Nutzern bietet**
+
+```text
+Neurohelp zerlegt große Aufgaben in kleine Schritte und hilft beim Schreiben von Nachrichten, bei Anrufen und Terminen. Die App ist reizarm und macht keinen Druck: keine Punkte, keine Streaks. Einträge bleiben lokal auf dem Gerät, KI ist freiwillig.
+```
+
+**Wie viele Installationen erwartest du im ersten Jahr?**
+Ich weiß es nicht
+
 **Organisationskonto:** Diese Hürde entfällt. Wenn das Projekt ohnehin unter
 einer Firma läuft, ist der Wechsel der Kontoart der schnellere Weg – er
 verlangt eine D-U-N-S-Nummer und dauert selbst ein paar Tage.

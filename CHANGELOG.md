@@ -7,6 +7,8 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-23
+
 ### Added
 
 - **Claude geht jetzt auch ohne API-Schlüssel, mit deinem normalen
@@ -844,7 +846,8 @@ Phase 1 der Bau-Reihenfolge: Projekt-Setup Flutter + GitHub Actions
 - Issue- und Pull-Request-Vorlagen, Dependabot für pub, GitHub Actions und Gradle
 - MIT-Lizenz
 
-[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.4.0
 [0.3.6]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.6

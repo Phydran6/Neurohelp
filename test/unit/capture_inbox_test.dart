@@ -87,6 +87,21 @@ void main() {
     expect(bridge.removed, ['a']);
   });
 
+  test('Aufgaben aus älteren Versionen kennen nur die App', () async {
+    await start(const []);
+    bridge.installed['com.whatsapp'] = 'WhatsApp';
+    final entryId = await services.tasks.createTask('Alt');
+    await services.history.logEvent(
+      entryId,
+      HistoryEventKind.noteAdded,
+      data: {'source': 'com.whatsapp'},
+    );
+
+    final source = await services.captureInbox.sourceOf(entryId);
+    expect(source!.app.label, 'WhatsApp');
+    expect(source.notificationId, isNull);
+  });
+
   test('„Konto löschen" räumt auch den Eingang leer', () async {
     await start(const []);
     await services.wipeLocalData();

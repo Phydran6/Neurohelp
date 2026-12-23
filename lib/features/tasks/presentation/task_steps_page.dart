@@ -9,6 +9,8 @@ import '../../../shared/widgets/ai_suggestions.dart';
 import '../../../shared/widgets/big_action_button.dart';
 import '../../../shared/widgets/history_check.dart';
 import '../../../shared/widgets/recall_entry.dart';
+import '../../capture/domain/capture.dart';
+import '../../capture/presentation/open_source_app_button.dart';
 import '../../history/presentation/resume_entry.dart';
 import '../../../shared/widgets/text_context_menu.dart';
 import 'task_focus_page.dart';
@@ -45,6 +47,9 @@ class _TaskStepsPageState extends State<TaskStepsPage> {
 
   final List<String> _steps = [];
   bool _saving = false;
+
+  /// Die App, aus der die Aufgabe kam. `null` bei selbst angelegten.
+  CaptureSource? _source;
 
   /// Der Einstieg ist überall derselbe: erst die Frage, dann das Feld
   /// (Konzept, Abschnitt 10, Schritt 2 – gilt für alle Features).
@@ -114,6 +119,23 @@ class _TaskStepsPageState extends State<TaskStepsPage> {
     // Der Platzhalter aus einem abgebrochenen Ablauf ist kein Titel – er
     // gehört nicht ins Feld, sonst steht er gleich wieder als Thema da.
     if (title != null && title != kUnknownTopic) _titleController.text = title;
+  }
+
+  bool _sourceRequested = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final entryId = widget.entryId;
+    if (entryId == null || _sourceRequested) return;
+    _sourceRequested = true;
+    unawaited(_loadSource(entryId));
+  }
+
+  Future<void> _loadSource(String entryId) async {
+    final source = await AppScope.of(context).captureInbox.sourceOf(entryId);
+    if (!mounted || source == null) return;
+    setState(() => _source = source);
   }
 
   @override
@@ -270,6 +292,15 @@ class _TaskStepsPageState extends State<TaskStepsPage> {
                             ),
                             onChanged: (_) => setState(() {}),
                           ),
+                          // Noch mal nachlesen, worum es ging, bevor man es
+                          // zerlegt. Was hier schon steht, bleibt stehen.
+                          if (_source case final source?) ...[
+                            const SizedBox(height: 12),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: OpenSourceAppButton(source: source),
+                            ),
+                          ],
                           const SizedBox(height: 28),
                           Text(
                             'Was gehört dazu?',

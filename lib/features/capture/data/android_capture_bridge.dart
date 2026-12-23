@@ -85,6 +85,24 @@ class AndroidCaptureBridge implements CaptureBridge {
       _invoke<void>('remove', {'ids': ids});
 
   @override
+  Future<CaptureApp?> launchableApp(String packageName) async {
+    final label = await _invoke<String>('launchableLabel', {
+      'package': packageName,
+    });
+    return label == null
+        ? null
+        : CaptureApp(packageName: packageName, label: label);
+  }
+
+  @override
+  Future<bool> openSource(CaptureSource source) async =>
+      await _invoke<bool>('openSource', {
+        'package': source.app.packageName,
+        'id': source.notificationId,
+      }) ??
+      false;
+
+  @override
   Future<void> wipe() => _invoke<void>('wipe');
 
   Future<T?> _invoke<T>(String method, [Map<String, Object?>? args]) async {

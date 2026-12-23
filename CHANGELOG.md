@@ -7,6 +7,15 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Direkt zurück zur Nachricht, aus der eine Aufgabe kam** (Android). Wurde
+  aus einer Benachrichtigung eine Aufgabe, steht beim Zerlegen, bei jedem
+  Schritt und am Ende ein Knopf wie „Gmail öffnen“. Er springt zur Nachricht,
+  auch wenn die Benachrichtigung schon weggewischt ist. Kennt Android den
+  Sprung nicht mehr, etwa nach einem Neustart, öffnet sich die App. Bei
+  Aufgaben, die du schon hast, geht es immer in die App
+
 ## [0.4.0] - 2026-12-22
 
 ### Added

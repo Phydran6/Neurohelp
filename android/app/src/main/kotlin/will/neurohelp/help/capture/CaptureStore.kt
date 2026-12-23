@@ -85,9 +85,9 @@ class CaptureStore private constructor(context: Context) :
 
     @Synchronized
     fun add(packageName: String, title: String?, text: String?, postedAt: Long) {
-        val cleanTitle = title?.trim()?.take(MAX_TITLE)?.ifBlank { null }
-        val cleanText = text?.trim()?.take(MAX_TEXT)?.ifBlank { null }
-        if (cleanTitle == null && cleanText == null) return
+        val cleanTitle = clean(title, MAX_TITLE)
+        val cleanText = clean(text, MAX_TEXT)
+        val id = idFor(packageName, title, text) ?: return
 
         val db = writableDatabase
         val values = ContentValues().apply {
@@ -95,7 +95,7 @@ class CaptureStore private constructor(context: Context) :
             put("title", cleanTitle)
             put("text", cleanText)
             put("posted_at", postedAt)
-            put("hash", hash("$packageName\u0000$cleanTitle\u0000$cleanText"))
+            put("hash", id)
         }
         db.insertWithOnConflict("items", null, values, SQLiteDatabase.CONFLICT_IGNORE)
         // Aelteste wegwerfen, wenn es zu viele werden. Wer drei Wochen nicht
@@ -154,6 +154,17 @@ class CaptureStore private constructor(context: Context) :
         clear()
         prefs.edit().clear().apply()
     }
+
+    /** Die Id eines Eintrags. `null`, wenn nichts drinsteht. */
+    fun idFor(packageName: String, title: String?, text: String?): String? {
+        val cleanTitle = clean(title, MAX_TITLE)
+        val cleanText = clean(text, MAX_TEXT)
+        if (cleanTitle == null && cleanText == null) return null
+        return hash("$packageName\u0000$cleanTitle\u0000$cleanText")
+    }
+
+    private fun clean(value: String?, max: Int): String? =
+        value?.trim()?.take(max)?.ifBlank { null }
 
     private fun hash(value: String): String =
         MessageDigest.getInstance("SHA-256").digest(value.toByteArray())

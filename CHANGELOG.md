@@ -15,6 +15,17 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
   Einstellungen → „Ich weiß, was ich tue" → „Claude oder eigenen KI-Server
   nutzen". Der Weg mit API-Schlüssel bleibt daneben bestehen
 
+## [0.5.0] - 2026-12-23
+
+### Added
+
+- **Direkt zurück zur Nachricht, aus der eine Aufgabe kam** (Android). Wurde
+  aus einer Benachrichtigung eine Aufgabe, steht beim Zerlegen, bei jedem
+  Schritt und am Ende ein Knopf wie „Gmail öffnen“. Er springt zur Nachricht,
+  auch wenn die Benachrichtigung schon weggewischt ist. Kennt Android den
+  Sprung nicht mehr, etwa nach einem Neustart, öffnet sich die App. Bei
+  Aufgaben, die du schon hast, geht es immer in die App
+
 ## [0.4.0] - 2026-12-22
 
 ### Added
@@ -833,7 +844,8 @@ Phase 1 der Bau-Reihenfolge: Projekt-Setup Flutter + GitHub Actions
 - Issue- und Pull-Request-Vorlagen, Dependabot für pub, GitHub Actions und Gradle
 - MIT-Lizenz
 
-[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.4.0
 [0.3.6]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.6
 [0.3.5]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.5

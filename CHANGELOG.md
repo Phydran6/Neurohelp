@@ -7,6 +7,14 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Claude antwortet direkt in Neurohelp: Der Weg mit eigenem Schlüssel steht
+  jetzt vorn.** Adresse und Modell sind schon ausgefüllt, es fehlt nur dein
+  Schlüssel. Voreingestellt ist das neuere, deutlich günstigere Haiku 5.5, und
+  die ungefähren Kosten stehen dabei. Die Claude-App bleibt als Weg ohne
+  Zusatzkosten erhalten. Was du schon eingerichtet hast, bleibt, wie es ist
+
 ## [0.6.0] - 2026-12-23
 
 ### Added

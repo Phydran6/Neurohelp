@@ -32,8 +32,9 @@ class _AiEndpointPageState extends State<AiEndpointPage> {
   final _model = TextEditingController();
   final _apiKey = TextEditingController();
 
-  /// Vorausgewählt ist der Weg, für den man nichts eintragen muss.
-  CustomEndpointKind _kind = CustomEndpointKind.claudeApp;
+  /// Vorausgewählt ist Claude mit Schlüssel: Danach muss niemand mehr aus der
+  /// App heraus.
+  CustomEndpointKind _kind = CustomEndpointKind.anthropic;
   String? _presetId;
 
   bool _busy = false;
@@ -55,6 +56,10 @@ class _AiEndpointPageState extends State<AiEndpointPage> {
       if (endpoint.isHandoff) return;
       _baseUrl.text = endpoint.baseUrl;
       _model.text = endpoint.model;
+    } else {
+      _applyPreset(
+        CustomEndpointPreset.all.firstWhere((preset) => preset.kind == _kind),
+      );
     }
   }
 
@@ -170,10 +175,9 @@ class _AiEndpointPageState extends State<AiEndpointPage> {
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
             children: [
               Text(
-                'Mit der Claude-App musst du nichts eintragen. Für alles '
-                'andere brauchst du Adresse, Modell und meist einen '
-                'Schlüssel. Der bleibt im Schlüsselbund des Geräts, und '
-                'nichts davon läuft über uns.',
+                'Für Claude ist alles ausgefüllt, es fehlt nur dein '
+                'Schlüssel. Er bleibt im Schlüsselbund des Geräts, und die '
+                'Anfragen gehen direkt dorthin – ohne Umweg über uns.',
                 key: const Key('endpoint_intro'),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -221,13 +225,12 @@ class _AiEndpointPageState extends State<AiEndpointPage> {
                 child: const Column(
                   children: [
                     RadioListTile<CustomEndpointKind>(
-                      key: Key('endpoint_kind_claude_app'),
-                      value: CustomEndpointKind.claudeApp,
-                      title: Text('Claude-App'),
+                      key: Key('endpoint_kind_anthropic'),
+                      value: CustomEndpointKind.anthropic,
+                      title: Text('Claude mit API-Schlüssel'),
                       subtitle: Text(
-                        'Mit deinem Claude-Konto, ohne Zusatzkosten. Du '
-                        'gibst die Frage weiter und bringst die Antwort '
-                        'zurück.',
+                        'Claude antwortet direkt in Neurohelp. Kostet meist '
+                        'deutlich weniger als einen Cent pro Anfrage.',
                       ),
                       contentPadding: EdgeInsets.zero,
                     ),
@@ -241,12 +244,12 @@ class _AiEndpointPageState extends State<AiEndpointPage> {
                       contentPadding: EdgeInsets.zero,
                     ),
                     RadioListTile<CustomEndpointKind>(
-                      key: Key('endpoint_kind_anthropic'),
-                      value: CustomEndpointKind.anthropic,
-                      title: Text('Anthropic mit API-Schlüssel'),
+                      key: Key('endpoint_kind_claude_app'),
+                      value: CustomEndpointKind.claudeApp,
+                      title: Text('Claude-App'),
                       subtitle: Text(
-                        'Claude antwortet direkt in der App. Kostet pro '
-                        'Anfrage, getrennt vom Abo.',
+                        'Mit deinem Claude-Abo, ohne Zusatzkosten. Du '
+                        'wechselst dafür jedes Mal kurz in die Claude-App.',
                       ),
                       contentPadding: EdgeInsets.zero,
                     ),

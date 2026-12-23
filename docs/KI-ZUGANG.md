@@ -264,9 +264,9 @@ Vorsichtsmaßnahme, sondern Voraussetzung.
 
 ### Claude: zwei Wege
 
-| | Claude-App (vorausgewählt) | API-Schlüssel |
+| | Claude-App | API-Schlüssel (vorausgewählt) |
 |:--|:--|:--|
-| Kosten | keine zusätzlichen – Abo oder kostenloses Konto | pro Anfrage |
+| Kosten | keine zusätzlichen – Abo oder kostenloses Konto | pro Anfrage, mit `claude-haiku-5-5` meist deutlich unter einem Cent |
 | Ablauf | Frage teilen, Antwort kopieren und einfügen | von selbst |
 | Wer fragt | der User, in Anthropics App | Neurohelp, direkt vom Gerät |
 

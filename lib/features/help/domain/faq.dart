@@ -241,14 +241,15 @@ abstract final class FaqCatalog {
       id: 'claude-abo',
       question: 'Kann ich mein Claude-Abo benutzen?',
       answer:
-          'Ja, über die Claude-App. Wähl sie in den Einstellungen unter „Ich '
-          'weiß, was ich tue" → „Claude oder eigenen KI-Server nutzen" aus. '
-          'Ein kostenloses Claude-Konto reicht auch.\n\n'
-          'Bittest du die KI um etwas, gibst du die fertige Frage an Claude '
-          'weiter, kopierst dort die Antwort und fügst sie hier ein.\n\n'
-          'Ganz von selbst geht es mit dem Abo nicht: Anthropic erlaubt '
-          'anderen Apps nicht, sich damit anzumelden. Automatisch läuft es '
-          'mit einem API-Schlüssel, der pro Anfrage kostet.',
+          'Nur über einen Umweg: Du gibst die fertige Frage an die Claude-App '
+          'weiter, kopierst dort die Antwort und fügst sie hier ein. '
+          'Innerhalb von Neurohelp geht es mit dem Abo nicht, weil Anthropic '
+          'das anderen Apps nicht erlaubt.\n\n'
+          'Bequemer ist ein eigener Schlüssel von platform.claude.com: Dann '
+          'antwortet Claude direkt hier. Das kostet getrennt vom Abo, aber '
+          'meist deutlich weniger als einen Cent pro Anfrage.\n\n'
+          'Beides findest du in den Einstellungen unter „Ich weiß, was ich '
+          'tue" → „Claude oder eigenen KI-Server nutzen".',
       keywords: ['claude', 'abo', 'pro', 'max', 'anthropic', 'claude-app'],
     ),
     FaqEntry(

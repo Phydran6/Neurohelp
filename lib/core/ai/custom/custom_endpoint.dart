@@ -8,8 +8,15 @@ enum CustomEndpointKind {
   /// OpenAI, OpenWebUI, LM Studio, Ollama, Groq, LocalAI, vLLM …
   openAiCompatible,
 
-  /// Anthropic (Claude) mit `x-api-key`.
+  /// Anthropic (Claude) mit `x-api-key`. Wird pro Anfrage abgerechnet.
   anthropic,
+
+  /// Die Claude-App des Users, mit seinem Abo oder kostenlosen Konto.
+  ///
+  /// Keine Schnittstelle, sondern eine Übergabe: Der User fragt selbst in
+  /// Claude und bringt die Antwort zurück. Ein Login mit dem Abo oder
+  /// Anfragen über dessen Zugangsdaten sind Fremd-Apps nicht erlaubt.
+  claudeApp,
 }
 
 /// Ein selbst eingetragener KI-Zugang (Konzept, Abschnitt 17a, Expertenweg).
@@ -32,7 +39,18 @@ class CustomAiEndpoint {
     this.apiKey = '',
   });
 
+  /// Der Zugang über die Claude-App. Adresse und Modell dienen nur der
+  /// Ablage; gefragt wird dort nichts von hier aus.
+  static const CustomAiEndpoint claudeApp = CustomAiEndpoint(
+    kind: CustomEndpointKind.claudeApp,
+    baseUrl: 'https://claude.ai',
+    model: 'claude-app',
+  );
+
   final CustomEndpointKind kind;
+
+  /// Ob der User die Frage selbst weitergibt, statt dass die App sie schickt.
+  bool get isHandoff => kind == CustomEndpointKind.claudeApp;
 
   /// Die Adresse ohne den Aufruf am Ende, z.B. `https://api.openai.com/v1`.
   final String baseUrl;
@@ -52,6 +70,7 @@ class CustomAiEndpoint {
 
   /// Was in den Einstellungen steht – Adresse ohne Schema, plus Modell.
   String get label {
+    if (isHandoff) return 'Claude-App mit deinem Konto';
     final host = Uri.tryParse(baseUrl)?.host;
     final where = host == null || host.isEmpty ? baseUrl : host;
     return '$where · $model';
@@ -66,6 +85,9 @@ class CustomAiEndpoint {
     return '••••${value.substring(value.length - 4)}';
   }
 
+  /// Zugang samt Schlüsselhinweis, wo es einen Schlüssel geben kann.
+  String get summary => isHandoff ? label : '$label ($keyHint)';
+
   /// Die vollständige Adresse für eine Anfrage.
   ///
   /// Tolerant gegenüber dem, was Leute eintragen: mit und ohne Schrägstrich
@@ -76,17 +98,22 @@ class CustomAiEndpoint {
     final suffix = switch (kind) {
       CustomEndpointKind.openAiCompatible => '/chat/completions',
       CustomEndpointKind.anthropic => '/messages',
+      CustomEndpointKind.claudeApp => throw _noRequest,
     };
 
     if (trimmed.endsWith(suffix)) return Uri.parse(trimmed);
     return Uri.parse('$trimmed$suffix');
   }
 
+  static UnsupportedError get _noRequest =>
+      UnsupportedError('Die Claude-App hat keine Schnittstelle.');
+
   /// Ob die Eingaben überhaupt einen Versuch wert sind.
   ///
   /// Wird **vor** dem Speichern geprüft. Ein Zugang, der erst mitten in einem
   /// Ablauf als unbrauchbar auffällt, ist schlimmer als gar keiner.
   String? get problem {
+    if (isHandoff) return null;
     final uri = Uri.tryParse(baseUrl.trim());
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
       return 'Die Adresse sieht nicht nach einer Adresse aus. Sie fängt mit '
@@ -147,6 +174,7 @@ class CustomAiEndpoint {
       // Meldung liest sich wie ein falscher Schlüssel.
       'anthropic-version': '2023-06-01',
     },
+    CustomEndpointKind.claudeApp => throw _noRequest,
   };
 
   Map<String, Object?> requestBody({
@@ -170,6 +198,7 @@ class CustomAiEndpoint {
         {'role': 'user', 'content': input},
       ],
     },
+    CustomEndpointKind.claudeApp => throw _noRequest,
   };
 
   CustomAiEndpoint copyWith({
@@ -221,6 +250,16 @@ class CustomEndpointPreset {
 
   static const List<CustomEndpointPreset> all = [
     CustomEndpointPreset(
+      id: 'claude_app',
+      label: 'Claude-App (dein Konto)',
+      kind: CustomEndpointKind.claudeApp,
+      baseUrl: '',
+      model: '',
+      hint:
+          'Kein Schlüssel nötig, keine Zusatzkosten. Du gibst die Frage mit '
+          'einem Tipp an Claude weiter und bringst die Antwort zurück.',
+    ),
+    CustomEndpointPreset(
       id: 'openai',
       label: 'OpenAI (ChatGPT-Konto)',
       kind: CustomEndpointKind.openAiCompatible,
@@ -233,13 +272,13 @@ class CustomEndpointPreset {
     ),
     CustomEndpointPreset(
       id: 'anthropic',
-      label: 'Anthropic (Claude)',
+      label: 'Anthropic (API-Schlüssel)',
       kind: CustomEndpointKind.anthropic,
       baseUrl: 'https://api.anthropic.com/v1',
       model: 'claude-haiku-4-5-20251001',
       hint:
-          'Schlüssel unter console.anthropic.com. Auch hier gilt: Ein '
-          'Claude-Abo ist nicht die Schnittstelle.',
+          'Schlüssel unter platform.claude.com. Das läuft ganz von selbst, '
+          'kostet aber pro Anfrage – getrennt von deinem Claude-Abo.',
     ),
     CustomEndpointPreset(
       id: 'openwebui',

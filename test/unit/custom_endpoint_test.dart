@@ -8,6 +8,7 @@ import 'package:neurohelp/core/ai/custom/custom_endpoint.dart';
 import 'package:neurohelp/core/ai/custom/custom_endpoint_account.dart';
 import 'package:neurohelp/core/ai/custom/custom_endpoint_store.dart';
 import 'package:neurohelp/core/ai/data/custom_endpoint_ai_client.dart';
+import 'package:neurohelp/core/ai/data/layered_ai_client.dart';
 
 /// Prüft den selbst eingetragenen KI-Zugang (Konzept, Abschnitt 17a).
 ///
@@ -331,6 +332,49 @@ void main() {
       await expectLater(
         () => client.run(AiTask.splitTask, input: 'Umzug'),
         throwsA(isA<AiUnavailableException>()),
+      );
+    });
+  });
+
+  group('Claude-App', () {
+    CustomEndpointAccount account() => CustomEndpointAccount(
+      store: InMemoryCustomEndpointStore(CustomAiEndpoint.claudeApp),
+      client: MockClient((_) async => fail('Da darf nichts rausgehen.')),
+    );
+
+    test('verbinden und ausprobieren schickt keine Anfrage', () async {
+      final claude = account();
+      await claude.connect(CustomAiEndpoint.claudeApp);
+      expect(claude.isConnected, isTrue);
+
+      await CustomEndpointAiClient(
+        account: claude,
+        enabled: true,
+        handoff: (_) async => fail('Der Test darf niemanden wegschicken.'),
+      ).probe();
+    });
+
+    test('nach dem Abbrechen wird kein anderer Anbieter gefragt', () async {
+      final claude = account();
+      await claude.load();
+      final other = CustomEndpointAccount(
+        store: InMemoryCustomEndpointStore(openAi),
+        client: MockClient((_) async => fail('Da darf nichts rausgehen.')),
+      );
+      await other.load();
+
+      final layered = LayeredAiClient([
+        CustomEndpointAiClient(
+          account: claude,
+          enabled: true,
+          handoff: (_) async => null,
+        ),
+        CustomEndpointAiClient(account: other, enabled: true),
+      ], enabled: true);
+
+      await expectLater(
+        () => layered.run(AiTask.splitTask, input: 'Umzug'),
+        throwsA(isA<AiCancelledException>()),
       );
     });
   });

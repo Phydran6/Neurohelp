@@ -7,6 +7,14 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Added
+
+- **Claude geht jetzt auch ohne API-Schlüssel, mit deinem normalen
+  Claude-Konto.** Neurohelp gibt die fertige Frage an die Claude-App weiter,
+  du kopierst die Antwort und fügst sie wieder ein. Zu finden unter
+  Einstellungen → „Ich weiß, was ich tue" → „Claude oder eigenen KI-Server
+  nutzen". Der Weg mit API-Schlüssel bleibt daneben bestehen
+
 ## [0.5.0] - 2026-12-23
 
 ### Added

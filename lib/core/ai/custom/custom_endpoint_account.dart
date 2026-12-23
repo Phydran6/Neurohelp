@@ -81,11 +81,14 @@ class CustomEndpointAccount extends ChangeNotifier {
       throw CustomEndpointException(CustomEndpointFailure.malformed, problem);
     }
 
-    await complete(
-      endpoint,
-      system: 'Antworte mit einem einzigen Wort.',
-      input: 'Verbindungstest.',
-    );
+    // Bei der Übergabe an die Claude-App gibt es nichts anzufragen.
+    if (!endpoint.isHandoff) {
+      await complete(
+        endpoint,
+        system: 'Antworte mit einem einzigen Wort.',
+        input: 'Verbindungstest.',
+      );
+    }
 
     await _store.write(endpoint);
     _endpoint = endpoint;
@@ -191,6 +194,7 @@ class CustomEndpointAccount extends ChangeNotifier {
     final text = switch (kind) {
       CustomEndpointKind.openAiCompatible => _openAiText(json),
       CustomEndpointKind.anthropic => _anthropicText(json),
+      CustomEndpointKind.claudeApp => null,
     };
 
     if (text == null || text.trim().isEmpty) {

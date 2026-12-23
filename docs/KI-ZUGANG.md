@@ -220,7 +220,7 @@ soll genau das benutzt werden. Fällt eine Stufe aus, geht es still eine tiefer.
 ### Stufe 1: eigener Server
 
 `--dart-define` gibt es dafür nicht; der User trägt alles selbst ein, unter
-**Einstellungen → Ich weiß, was ich tue → Eigenen KI-Server eintragen**.
+**Einstellungen → Ich weiß, was ich tue → Claude oder eigenen KI-Server nutzen**.
 
 | | |
 |:--|:--|
@@ -262,11 +262,28 @@ Und die ehrliche Einschränkung: Ein ausgelieferter Schlüssel lässt sich aus
 jeder App herausholen. Ein Ausgabenlimit bei OpenRouter ist deshalb keine
 Vorsichtsmaßnahme, sondern Voraussetzung.
 
+### Claude: zwei Wege
+
+| | Claude-App (vorausgewählt) | API-Schlüssel |
+|:--|:--|:--|
+| Kosten | keine zusätzlichen – Abo oder kostenloses Konto | pro Anfrage |
+| Ablauf | Frage teilen, Antwort kopieren und einfügen | von selbst |
+| Wer fragt | der User, in Anthropics App | Neurohelp, direkt vom Gerät |
+
+Die Übergabe liegt in [ai_handoff](../lib/features/ai_handoff/) und steckt als
+Stufe 1 im `CustomEndpointAiClient`. Bricht der User ab, geht es **nicht** eine
+Stufe tiefer (`AiCancelledException`): Sein Text soll dann auch nicht bei einem
+anderen Anbieter landen.
+
+Warum nicht automatisch: Anthropic
+[erlaubt Fremd-Apps weder einen Claude-Login noch Anfragen über Abo-Zugangsdaten](https://code.claude.com/docs/en/legal-and-compliance)
+(geprüft am 22.12.2026). Eine Brücke über die Claude-CLI wäre genau das.
+
 ### Was es weiterhin nicht gibt
 
 Einen Login mit einem **ChatGPT-Plus- oder Claude-Abo**. Chat-Abos sind
 technisch kein Schnittstellenzugang, und kein Anbieter erlaubt Fremd-Apps,
 auf Rechnung eines Nutzer-Abos zu arbeiten. Wer ein solches Abo hat, braucht
-zusätzlich einen Schlüssel von `platform.openai.com` bzw.
-`console.anthropic.com` – die App sagt das an genau der Stelle, an der man es
+für den automatischen Weg zusätzlich einen Schlüssel von
+`platform.openai.com` bzw. `platform.claude.com` – die App sagt das an genau der Stelle, an der man es
 sonst falsch verstehen würde.

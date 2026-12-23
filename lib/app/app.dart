@@ -49,6 +49,7 @@ class NeurohelpApp extends StatelessWidget {
         listenable: settings,
         builder: (context, _) => MaterialApp(
           builder: cover,
+          navigatorKey: AppScope.of(context).aiHandoff.navigatorKey,
           title: 'Neurohelp',
           // Store-Bildschirmfotos laufen mit FLAVOR=dev, dürfen das
           // DEBUG-Band aber nicht zeigen.

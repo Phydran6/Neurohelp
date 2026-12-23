@@ -38,9 +38,10 @@ class SecureCustomEndpointStore implements CustomEndpointStore {
 
       final kind = await _storage.read(key: _keyKind);
       return CustomAiEndpoint(
-        kind: kind == CustomEndpointKind.anthropic.name
-            ? CustomEndpointKind.anthropic
-            : CustomEndpointKind.openAiCompatible,
+        kind: CustomEndpointKind.values.firstWhere(
+          (value) => value.name == kind,
+          orElse: () => CustomEndpointKind.openAiCompatible,
+        ),
         baseUrl: baseUrl,
         model: model,
         apiKey: await _storage.read(key: _keyApiKey) ?? '',

@@ -79,6 +79,19 @@ class AiUnavailableException implements Exception {
   String toString() => 'AiUnavailableException: $reason';
 }
 
+/// Der User hat die Anfrage selbst abgebrochen.
+///
+/// Eigener Typ, damit die Schicht darüber **nicht** eine Stufe tiefer geht:
+/// Wer „doch nicht" sagt, will seinen Text auch nicht bei einem anderen
+/// Anbieter haben. Für die Abläufe ist es eine gewöhnliche Unverfügbarkeit.
+class AiCancelledException extends AiUnavailableException {
+  const AiCancelledException()
+    : super(
+        'Alles klar, dann ohne. Mach einfach selbst weiter.',
+        accessHelps: false,
+      );
+}
+
 /// Ersatz-Implementierung für den KI-losen Betrieb.
 ///
 /// Wird eingesetzt, wenn der User im Onboarding gegen KI entschieden hat.

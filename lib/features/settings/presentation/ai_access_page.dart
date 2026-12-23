@@ -118,7 +118,9 @@ class _AiAccessPageState extends State<AiAccessPage> {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.dns_outlined),
               title: const Text('Ich habe schon eine eigene KI'),
-              subtitle: const Text('Eigenen Server oder Schlüssel eintragen.'),
+              subtitle: const Text(
+                'Claude-App, eigener Server oder Schlüssel.',
+              ),
               onTap: _busy ? null : () => unawaited(_openEndpoint()),
             ),
             const SizedBox(height: 8),

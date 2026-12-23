@@ -190,9 +190,10 @@ class CustomAiEndpoint {
     },
     CustomEndpointKind.anthropic => {
       'model': model.trim(),
-      // Pflichtfeld bei Anthropic, anders als bei OpenAI. Großzügig genug
-      // für eine zerlegte Aufgabe, klein genug, um nicht zu entgleisen.
-      'max_tokens': 1024,
+      // Pflichtfeld bei Anthropic, anders als bei OpenAI. Neuere Modelle
+      // denken vor der Antwort nach, und das zählt mit: Zu knapp, und es
+      // kommt gar kein Text zurück. Bezahlt wird nur, was wirklich anfällt.
+      'max_tokens': 8192,
       'system': system,
       'messages': [
         {'role': 'user', 'content': input},
@@ -250,14 +251,16 @@ class CustomEndpointPreset {
 
   static const List<CustomEndpointPreset> all = [
     CustomEndpointPreset(
-      id: 'claude_app',
-      label: 'Claude-App (dein Konto)',
-      kind: CustomEndpointKind.claudeApp,
-      baseUrl: '',
-      model: '',
+      id: 'anthropic',
+      label: 'Anthropic (API-Schlüssel)',
+      kind: CustomEndpointKind.anthropic,
+      baseUrl: 'https://api.anthropic.com/v1',
+      model: 'claude-haiku-5-5',
       hint:
-          'Kein Schlüssel nötig, keine Zusatzkosten. Du gibst die Frage mit '
-          'einem Tipp an Claude weiter und bringst die Antwort zurück.',
+          'Schlüssel und Guthaben gibt es unter platform.claude.com. 1.000 '
+          'Anfragen kosten mit diesem Modell grob unter einem Dollar '
+          '(Preis von Dezember 2026). Das läuft getrennt von deinem '
+          'Claude-Abo. Ein Ausgabenlimit kannst du dort selbst setzen.',
     ),
     CustomEndpointPreset(
       id: 'openai',
@@ -269,16 +272,6 @@ class CustomEndpointPreset {
           'Schlüssel unter platform.openai.com/api-keys. Achtung: Ein '
           'ChatGPT-Plus-Abo ist nicht dasselbe – die Schnittstelle wird '
           'getrennt abgerechnet.',
-    ),
-    CustomEndpointPreset(
-      id: 'anthropic',
-      label: 'Anthropic (API-Schlüssel)',
-      kind: CustomEndpointKind.anthropic,
-      baseUrl: 'https://api.anthropic.com/v1',
-      model: 'claude-haiku-4-5-20251001',
-      hint:
-          'Schlüssel unter platform.claude.com. Das läuft ganz von selbst, '
-          'kostet aber pro Anfrage – getrennt von deinem Claude-Abo.',
     ),
     CustomEndpointPreset(
       id: 'openwebui',
@@ -299,6 +292,16 @@ class CustomEndpointPreset {
       hint:
           'Meist ohne Schlüssel. Ollama muss auf allen Adressen lauschen, '
           'sonst kommt das Telefon nicht heran.',
+    ),
+    CustomEndpointPreset(
+      id: 'claude_app',
+      label: 'Claude-App (dein Konto)',
+      kind: CustomEndpointKind.claudeApp,
+      baseUrl: '',
+      model: '',
+      hint:
+          'Kein Schlüssel nötig, keine Zusatzkosten. Du gibst die Frage mit '
+          'einem Tipp an Claude weiter und bringst die Antwort zurück.',
     ),
   ];
 }

@@ -246,6 +246,46 @@ void main() {
       expect(calls, 0);
     });
 
+    test('fehlendes Guthaben wird als solches benannt', () async {
+      final account = accountWith(
+        (_) async => http.Response(
+          '{"error":{"message":"Your credit balance is too low to access '
+          'the Anthropic API."}}',
+          400,
+        ),
+      );
+
+      await expectLater(
+        () => account.connect(anthropic),
+        throwsA(
+          isA<CustomEndpointException>().having(
+            (error) => error.reason,
+            'reason',
+            contains('Guthaben'),
+          ),
+        ),
+      );
+    });
+
+    test('überspringt, was das Modell vorher nachdenkt', () async {
+      final account = accountWith(
+        (_) async => http.Response(
+          jsonEncode({
+            'content': [
+              {'type': 'thinking', 'thinking': '', 'signature': 'x'},
+              {'type': 'text', 'text': 'Kartons besorgen'},
+            ],
+          }),
+          200,
+        ),
+      );
+
+      expect(
+        await account.complete(anthropic, system: 'x', input: 'y'),
+        'Kartons besorgen',
+      );
+    });
+
     test('liest die Antwort von Anthropic aus ihren Blöcken', () async {
       final account = accountWith(
         (_) async => http.Response(

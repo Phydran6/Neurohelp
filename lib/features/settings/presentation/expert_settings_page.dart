@@ -586,8 +586,8 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
       title: const Text('Claude oder eigenen KI-Server nutzen'),
       subtitle: Text(
         endpoint == null
-            ? 'Deine Claude-App ohne Zusatzkosten, ein Schlüssel von '
-                  'Anthropic oder OpenAI – oder OpenWebUI, Ollama, LM Studio.'
+            ? 'Claude direkt in der App, mit eigenem Schlüssel. Oder '
+                  'OpenAI, OpenWebUI, Ollama, LM Studio, die Claude-App.'
             : 'Verbunden: ${endpoint.summary}',
       ),
       isThreeLine: true,

@@ -156,6 +156,16 @@ class CustomEndpointAccount extends ChangeNotifier {
 
     if (response.statusCode >= 400) {
       final body = _short(response.body);
+      // Der häufigste Stolperstein mit einem frischen Anthropic-Schlüssel.
+      if (body.toLowerCase().contains('credit balance')) {
+        throw CustomEndpointException(
+          CustomEndpointFailure.server,
+          'Der Schlüssel stimmt, aber auf dem Konto ist kein Guthaben. Das '
+          'lädst du unter platform.claude.com auf.',
+          technical: 'HTTP ${response.statusCode}: $body',
+        );
+      }
+
       final aboutModel = body.toLowerCase().contains('model');
       throw CustomEndpointException(
         aboutModel

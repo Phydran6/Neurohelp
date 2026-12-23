@@ -190,28 +190,28 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('die Claude-App ist vorausgewählt und braucht keine Felder', (
+    testWidgets('Claude mit Schlüssel ist vorausgewählt und ausgefüllt', (
       tester,
     ) async {
       await pumpPage(tester);
-      expect(find.byKey(const Key('endpoint_key')), findsNothing);
-
-      await tapOn(tester, 'endpoint_connect');
-      expect(account.endpoint, CustomAiEndpoint.claudeApp);
-    });
-
-    testWidgets('der API-Schlüssel ist der zweite Weg, schon ausgefüllt', (
-      tester,
-    ) async {
-      await pumpPage(tester);
-      await tapOn(tester, 'endpoint_kind_anthropic');
-
       await tester.scrollUntilVisible(
         find.byKey(const Key('endpoint_key')),
         120,
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('https://api.anthropic.com/v1'), findsOneWidget);
+      expect(find.text('claude-haiku-5-5'), findsOneWidget);
+    });
+
+    testWidgets('die Claude-App bleibt wählbar und braucht keine Felder', (
+      tester,
+    ) async {
+      await pumpPage(tester);
+      await tapOn(tester, 'endpoint_kind_claude_app');
+      expect(find.byKey(const Key('endpoint_key')), findsNothing);
+
+      await tapOn(tester, 'endpoint_connect');
+      expect(account.endpoint, CustomAiEndpoint.claudeApp);
     });
   });
 }

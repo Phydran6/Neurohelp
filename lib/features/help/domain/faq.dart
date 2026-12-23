@@ -82,6 +82,16 @@ abstract final class FaqCatalog {
       keywords: ['ki', 'konto', 'openrouter', 'verbinden', 'besser'],
     ),
     FaqEntry(
+      id: 'ki-antwortet-nicht',
+      question: 'Was mache ich, wenn die KI nicht erreichbar ist?',
+      answer:
+          'Du kannst einfach ohne sie weitermachen. Wenn du magst, führt dich '
+          '„Zeig mir, wie" unter der Meldung zu einem eigenen KI-Konto. '
+          'Stört dich der Hinweis, tippe auf „Nicht mehr zeigen" oder '
+          'schalte ihn in den Einstellungen bei der KI aus.',
+      keywords: ['ki', 'erreichbar', 'antwortet', 'hinweis'],
+    ),
+    FaqEntry(
       id: 'eigenes-ki-konto-daten',
       question: 'Was passiert mit meinen Texten beim eigenen KI-Konto?',
       answer:

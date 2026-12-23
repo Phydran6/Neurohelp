@@ -457,6 +457,7 @@ falsch auffällt, ist schlimmer als gar keiner.
    - Nutzereigener Zugang → **direkt vom Gerät**, der Proxy hätte keinen Zweck und wäre eine zusätzliche Station, auf der fremde Daten landen
 4. Der nutzereigene Schlüssel liegt **verschlüsselt lokal** (Keystore / Keychain), nie im Backend.
 5. Fällt ein Weg aus, fällt die App sauber auf die nächste Stufe zurück – nie in eine Fehlermeldung.
+6. Antwortet gar keine Stufe, bietet die App den Weg zum eigenen Zugang **an** – direkt aus dem Ablauf und wieder zurück. Das Angebot ist freiwillig, kommt nur ohne eigenen Zugang und lässt sich dauerhaft abstellen.
 
 ---
 

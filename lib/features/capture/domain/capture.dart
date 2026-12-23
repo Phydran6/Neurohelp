@@ -46,6 +46,17 @@ class CaptureApp {
   );
 }
 
+/// Woher eine Aufgabe kam.
+class CaptureSource {
+  const CaptureSource({required this.app, this.notificationId});
+
+  final CaptureApp app;
+
+  /// Id der Benachrichtigung ([CapturedItem.id]). Fehlt bei Aufgaben aus
+  /// älteren Versionen – dann geht es nur in die App.
+  final String? notificationId;
+}
+
 /// Eine gelesene Benachrichtigung.
 class CapturedItem {
   const CapturedItem({
@@ -126,6 +137,14 @@ abstract interface class CaptureBridge {
   /// Entfernt abgeholte oder verworfene Einträge.
   Future<void> remove(List<String> ids);
 
+  /// Die App hinter einem Paketnamen – oder `null`, wenn sie sich hier nicht
+  /// öffnen lässt (deinstalliert, anderes Gerät, iOS).
+  Future<CaptureApp?> launchableApp(String packageName);
+
+  /// Springt zur Nachricht hinter der Benachrichtigung. Geht das nicht mehr,
+  /// öffnet sich die App. `false`, wenn beides nicht geklappt hat.
+  Future<bool> openSource(CaptureSource source);
+
   /// Alles weg – für „Konto löschen".
   Future<void> wipe();
 }
@@ -154,6 +173,12 @@ class NoCaptureBridge implements CaptureBridge {
 
   @override
   Future<void> remove(List<String> ids) async {}
+
+  @override
+  Future<CaptureApp?> launchableApp(String packageName) async => null;
+
+  @override
+  Future<bool> openSource(CaptureSource source) async => false;
 
   @override
   Future<void> wipe() async {}

@@ -7,6 +7,26 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+### Added
+
+- **Direkt zurück zur Nachricht, aus der eine Aufgabe kam** (Android). Wurde
+  aus einer Benachrichtigung eine Aufgabe, steht beim Zerlegen, bei jedem
+  Schritt und am Ende ein Knopf wie „Gmail öffnen“. Er springt zur Nachricht,
+  auch wenn die Benachrichtigung schon weggewischt ist. Kennt Android den
+  Sprung nicht mehr, etwa nach einem Neustart, öffnet sich die App. Bei
+  Aufgaben, die du schon hast, geht es immer in die App
+
+## [0.4.0] - 2026-12-22
+
+### Added
+
+- **Antwortet die KI nicht, zeigt dir die App auf Wunsch einen Weg.** Unter
+  der Meldung steht dann ein Angebot, ein eigenes KI-Konto zu verbinden.
+  Danach bist du wieder genau da, wo du warst. Du musst das nicht nutzen, und
+  mit „Nicht mehr zeigen“ oder in den Einstellungen ist der Hinweis aus
+
 ## [0.3.6] - 2026-12-22
 
 ### Security
@@ -20,6 +40,8 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ### Fixed
 
+- **„Alles erledigt“ steht jetzt mittig** und geht nach drei Sekunden von
+  selbst weg. „Zurück“ geht weiterhin sofort
 - Die Hilfe zu „PIN vergessen“ nennt jetzt die Wege, die es wirklich gibt.
   Bisher versprach sie einen, der nicht funktioniert
 
@@ -814,7 +836,9 @@ Phase 1 der Bau-Reihenfolge: Projekt-Setup Flutter + GitHub Actions
 - Issue- und Pull-Request-Vorlagen, Dependabot für pub, GitHub Actions und Gradle
 - MIT-Lizenz
 
-[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.5.0
+[0.4.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.4.0
 [0.3.6]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.6
 [0.3.5]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.5
 [0.3.4]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.4

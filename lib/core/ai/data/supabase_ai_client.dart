@@ -66,14 +66,17 @@ class SupabaseAiClient implements AiClient {
         stackTrace: stackTrace,
       );
 
-      throw AiUnavailableException(switch (error.status) {
-        401 => 'Dafür musst du angemeldet sein.',
-        413 => 'Der Text ist zu lang für mich. Kürz ihn etwas.',
-        429 =>
-          'Die KI macht kurz Pause – das waren viele Anfragen. Später geht '
-              'es weiter, und ohne sie geht es jetzt schon.',
-        _ => 'Die KI ist gerade nicht erreichbar.',
-      });
+      throw AiUnavailableException(
+        accessHelps: error.status != 413,
+        switch (error.status) {
+          401 => 'Dafür musst du angemeldet sein.',
+          413 => 'Der Text ist zu lang für mich. Kürz ihn etwas.',
+          429 =>
+            'Die KI macht kurz Pause – das waren viele Anfragen. Später geht '
+                'es weiter, und ohne sie geht es jetzt schon.',
+          _ => 'Die KI ist gerade nicht erreichbar.',
+        },
+      );
     } on Exception catch (error, stackTrace) {
       AppLogger.error(
         'KI-Aufruf fehlgeschlagen (${task.wireName})',

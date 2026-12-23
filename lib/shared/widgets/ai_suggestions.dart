@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/ai/ai_client.dart';
 import '../../core/companion/tone_texts.dart';
 import '../../core/di/app_services.dart';
+import '../../features/settings/presentation/ai_access_page.dart';
 
 /// Der Moment, in dem die KI hilft – überall gleich (Konzept, Abschnitt 17).
 ///
@@ -59,6 +60,9 @@ class _AiSuggestionBoxState extends State<AiSuggestionBox> {
   bool _busy = false;
   String? _error;
 
+  /// Ob unter der Meldung der Weg zum eigenen Zugang angeboten wird.
+  bool _offerAccess = false;
+
   /// Ein Vorschlag geht an die Seite – und bleibt sichtbar als übernommen
   /// stehen. Nichts verschwindet unter der Hand; wer zweimal tippt, richtet
   /// keinen Schaden an (die Seiten filtern Doppelte weg).
@@ -75,6 +79,7 @@ class _AiSuggestionBoxState extends State<AiSuggestionBox> {
       setState(() {
         _error = 'Schreib kurz hin, worum es geht – dann leg ich los.';
         _suggestions = const [];
+        _offerAccess = false;
       });
       return;
     }
@@ -82,6 +87,7 @@ class _AiSuggestionBoxState extends State<AiSuggestionBox> {
     setState(() {
       _busy = true;
       _error = null;
+      _offerAccess = false;
       _taken.clear();
     });
 
@@ -114,8 +120,38 @@ class _AiSuggestionBoxState extends State<AiSuggestionBox> {
         _suggestions = const [];
         // Kein Fehler des Users – und kein Grund, den Ablauf zu stoppen.
         _error = error.reason;
+        // Wer schon einen eigenen Zugang hat, braucht keine Einladung dazu.
+        _offerAccess =
+            error.accessHelps &&
+            services.settings.current.aiAccessHint &&
+            !services.openRouter.isUsable &&
+            services.customAi.endpoint == null;
       });
     }
+  }
+
+  /// Führt zum eigenen KI-Zugang und danach genau hierher zurück. Was schon
+  /// getippt ist, bleibt stehen.
+  Future<void> _openAccess() async {
+    final connected = await Navigator.of(
+      context,
+    ).push<bool>(MaterialPageRoute<bool>(builder: (_) => const AiAccessPage()));
+    if (connected != true || !mounted) return;
+    setState(() {
+      _offerAccess = false;
+      _error = 'Verbunden. Du kannst dir jetzt einen Vorschlag holen.';
+    });
+  }
+
+  Future<void> _muteAccess() async {
+    await AppScope.of(context).settings.setAiAccessHint(enabled: false);
+    if (!mounted) return;
+    setState(() {
+      _offerAccess = false;
+      _error =
+          'In Ordnung, der Hinweis bleibt weg. In den Einstellungen bei der '
+          'KI kannst du ihn wieder einschalten.';
+    });
   }
 
   /// Holt die frischen Vorschläge zuverlässig in den sichtbaren Bereich.
@@ -259,6 +295,33 @@ class _AiSuggestionBoxState extends State<AiSuggestionBox> {
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
+            ),
+          ],
+          if (_offerAccess) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Mit einem eigenen, kostenlosen KI-Konto klappt es oft '
+              'trotzdem. Musst du nicht – es geht auch ohne.',
+              key: const Key('ai_access_hint'),
+              style: theme.textTheme.bodyMedium,
+            ),
+            // Umbruch statt Reihe, wie oben: Bei großer Schrift passen zwei
+            // Knöpfe nicht nebeneinander.
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                TextButton(
+                  key: const Key('ai_access_open'),
+                  onPressed: _openAccess,
+                  child: const Text('Zeig mir, wie'),
+                ),
+                TextButton(
+                  key: const Key('ai_access_mute'),
+                  onPressed: _muteAccess,
+                  child: const Text('Nicht mehr zeigen'),
+                ),
+              ],
             ),
           ],
         ],

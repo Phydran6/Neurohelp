@@ -4,6 +4,7 @@ import 'package:neurohelp/core/db/app_database.dart';
 import 'package:neurohelp/core/di/app_services.dart';
 import 'package:neurohelp/features/capture/domain/capture.dart';
 import 'package:neurohelp/features/home/presentation/main_menu_page.dart';
+import 'package:neurohelp/features/tasks/presentation/task_focus_page.dart';
 import 'package:neurohelp/features/tasks/presentation/task_start_page.dart';
 import 'package:neurohelp/features/update/domain/app_updater.dart';
 import 'package:neurohelp/features/update/domain/update_status.dart';
@@ -101,6 +102,106 @@ void main() {
       // Eine neue Aufgabe ohne Schritte geht ans Zerlegen.
       await pumpUntil(tester, find.byKey(const Key('task_step_field')));
       expect(bridge.stored, isEmpty);
+    });
+
+    CapturedItem mail() => CapturedItem(
+      id: 'm1',
+      packageName: 'com.google.android.gm',
+      appLabel: 'Gmail',
+      title: 'Krankenkasse',
+      text: 'Bescheinigung fehlt',
+      postedAt: DateTime(2026, 12, 7),
+    );
+
+    testWidgets('vom Zerlegen bis zum Ende führt ein Knopf in die App', (
+      tester,
+    ) async {
+      final bridge = FakeCaptureBridge([mail()])
+        ..installed['com.google.android.gm'] = 'Gmail';
+      final services = AppServices.from(database, capture: bridge);
+      await services.settings.load();
+      final button = find.byKey(const Key('open_source_app'));
+
+      await pump(tester, services, const TaskStartPage());
+      await pumpUntil(tester, find.byKey(const Key('task_suggestion_m1')));
+      await tester.tap(find.byKey(const Key('task_suggestion_m1')));
+
+      await pumpUntil(tester, button);
+      expect(find.byKey(const Key('task_step_field')), findsOneWidget);
+      expect(find.text('Gmail öffnen'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('task_step_field')),
+        'Bescheinigung suchen',
+      );
+      await tester.pump();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(bridge.opened.single.app.packageName, 'com.google.android.gm');
+      // Der Sprung zur Nachricht braucht die Id der Benachrichtigung.
+      expect(bridge.opened.single.notificationId, 'm1');
+
+      await tester.tap(find.byKey(const Key('task_start')));
+      await pumpUntil(tester, find.byKey(const Key('focus_step')));
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(bridge.opened, hasLength(2));
+
+      await tester.tap(find.byKey(const Key('focus_complete')));
+      await pumpUntil(tester, find.byKey(const Key('focus_done')));
+      // Mit Knopf schließt sich der Abschluss nicht von selbst.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(bridge.opened, hasLength(3));
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('klappt das Öffnen nicht, sagt die App Bescheid', (
+      tester,
+    ) async {
+      final bridge = FakeCaptureBridge([mail()])
+        ..installed['com.google.android.gm'] = 'Gmail'
+        ..openWorks = false;
+      final services = AppServices.from(database, capture: bridge);
+      await services.settings.load();
+      final entryId = await services.captureInbox.accept(mail());
+      await services.tasks.addSteps(entryId, titles: ['Suchen']);
+
+      await pump(
+        tester,
+        services,
+        TaskFocusPage(entryId: entryId, title: 'Krankenkasse'),
+      );
+      await pumpUntil(tester, find.byKey(const Key('open_source_app')));
+      await tester.tap(find.byKey(const Key('open_source_app')));
+      await pumpUntil(
+        tester,
+        find.text('Gmail lässt sich gerade nicht öffnen.'),
+      );
+    });
+
+    testWidgets('kein Knopf ohne Herkunft oder ohne installierte App', (
+      tester,
+    ) async {
+      final services = AppServices.from(
+        database,
+        capture: FakeCaptureBridge([]),
+      );
+      await services.settings.load();
+      final own = await services.tasks.createTask('Wäsche');
+      final foreign = await services.captureInbox.accept(mail());
+
+      for (final entryId in [own, foreign]) {
+        await services.tasks.addSteps(entryId, titles: ['Anfangen']);
+        await pump(
+          tester,
+          services,
+          TaskFocusPage(key: ValueKey(entryId), entryId: entryId, title: 'x'),
+        );
+        await pumpUntil(tester, find.byKey(const Key('focus_step')));
+        expect(find.byKey(const Key('open_source_app')), findsNothing);
+      }
     });
 
     testWidgets('ohne Lesen bleibt alles wie gehabt', (tester) async {

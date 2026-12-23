@@ -18,6 +18,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import will.neurohelp.help.capture.CaptureListenerService
 import will.neurohelp.help.capture.CaptureStore
+import will.neurohelp.help.capture.NotificationLinks
 import will.neurohelp.help.overlay.CallOverlay
 import will.neurohelp.help.update.AppVisibility
 import will.neurohelp.help.update.SelfUpdate
@@ -224,7 +225,10 @@ class MainActivity : FlutterFragmentActivity() {
             )
             "setEnabled" -> {
                 store.enabled = call.argument<Boolean>("enabled") == true
-                if (!store.enabled) store.clear()
+                if (!store.enabled) {
+                    store.clear()
+                    NotificationLinks.clear()
+                }
                 result.success(null)
             }
             "openAccessSettings" -> {
@@ -248,6 +252,7 @@ class MainActivity : FlutterFragmentActivity() {
                     result.error("argument", "package fehlt", null)
                 } else {
                     store.setMode(pkg, call.argument<String>("mode") ?: CaptureStore.MODE_OFF)
+                    if (store.modeFor(pkg) == CaptureStore.MODE_OFF) NotificationLinks.forget(pkg)
                     result.success(null)
                 }
             }
@@ -268,13 +273,30 @@ class MainActivity : FlutterFragmentActivity() {
                 store.remove(call.argument<List<String>>("ids") ?: emptyList())
                 result.success(null)
             }
+            // Zurueck in die App, aus der eine Aufgabe kam. Sichtbar ist sie
+            // ueber den LAUNCHER-Eintrag in <queries>.
+            "launchableLabel" -> {
+                val pkg = call.argument<String>("package")
+                result.success(pkg?.takeIf { launchIntent(it) != null }?.let { labelOf(it) })
+            }
+            // Erst die Nachricht selbst, sonst die App.
+            "openSource" -> {
+                val linked = call.argument<String>("id")
+                    ?.let { NotificationLinks.open(this, it) } == true
+                val intent = if (linked) null else call.argument<String>("package")?.let { launchIntent(it) }
+                result.success(linked || (intent != null && open(intent)))
+            }
             "wipe" -> {
                 store.wipe()
+                NotificationLinks.clear()
                 result.success(null)
             }
             else -> result.notImplemented()
         }
     }
+
+    private fun launchIntent(pkg: String): Intent? =
+        packageManager.getLaunchIntentForPackage(pkg)
 
     private fun labelOf(pkg: String): String = try {
         packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()

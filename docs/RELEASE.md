@@ -53,9 +53,26 @@ tatsächlich passiert.
    atomaren Push
 4. **`release.yml` anstoßen** – ein Tag, den ein Workflow pusht, startet
    selbst keinen Workflow. Deshalb ruft auto-release ihn direkt auf
-5. **`deploy.yml` anstoßen** – aus demselben Grund greift dessen
-   `workflow_run`-Auslöser hier nicht. `release.yml` startet Deploy deshalb
-   am Ende selbst, aber nur, wenn auto-release ihn gestartet hat
+5. **`deploy.yml` anstoßen** – das macht `release.yml` selbst, sobald das
+   GitHub-Release steht. Auf den iOS-Build wartet es dabei nicht
+
+### Wenn kein Mac-Rechner frei ist
+
+Xcode 27 gibt es bei GitHub nur auf wenigen Rechnern. Findet sich nach rund
+einer Viertelstunde keiner, bricht GitHub den Job ab. Damit das Android nicht
+aufhält, läuft iOS überall nebenher:
+
+- **CI auf `main`** baut kein iOS. Das ist im Pull Request schon geprüft, und
+  dort bleibt es Pflicht vor dem Merge
+- **`release.yml`** veröffentlicht mit den Android-Dateien. Das IPA kommt nach,
+  sobald es fertig ist. Fehlt der Rechner, bleibt der Lauf rot und das Release
+  ohne IPA – der App Store ist davon nicht betroffen
+- **`deploy.yml`** startet den iOS-Upload bis zu zwölfmal neu
+  (`scripts/retry_ios_deploy.sh`), aber nur, wenn wirklich kein Rechner frei
+  war, und nur, solange es keine neuere Version gibt
+
+Der Preis: Ein iOS-Fehler, der erst durch den Merge entsteht, fällt beim
+Upload auf, wenn Android schon draußen ist.
 
 Wer den Changelog-Eintrag lieber selbst formuliert, schreibt ihn wie bisher
 unter `[Unreleased]` – er wird dann unverändert übernommen.
@@ -85,7 +102,7 @@ deshalb voneinander abweichen.
 | 1 | `release.yml` | Version aus dem Tag lesen, Release-Notes aus CHANGELOG.md schneiden |
 | 2 | `release.yml` | Android: signiertes AAB + APK bauen |
 | 3 | `release.yml` | iOS: signiertes IPA bauen (fastlane match) |
-| 4 | `release.yml` | GitHub-Release mit Artefakten und Notizen anlegen |
+| 4 | `release.yml` | GitHub-Release mit Android-Dateien und Notizen anlegen, IPA folgt |
 | 5 | `deploy.yml` | AAB + „Was ist neu" → Play-Track aus `PLAY_TRACK` (Standard `internal`) |
 | 6 | `deploy.yml` | IPA → App Store, zur Prüfung eingereicht und nach Freigabe automatisch veröffentlicht |
 

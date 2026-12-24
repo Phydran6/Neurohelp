@@ -204,6 +204,10 @@ jobs:
     # iOS-27-SDK an (ITMS-90725). scripts/check_ios_sdk.sh prueft das.
     runs-on: xcode-27
     needs: analyze
+    # Nicht nach dem Merge auf main: Diese Rechner sind knapp, und das
+    # Release wartet auf diesen Ablauf. Im Pull Request ist iOS schon
+    # geprüft, und deploy.yml baut es ohnehin noch einmal.
+    if: github.event_name != 'push'
     steps:
       - uses: actions/checkout@v7
 

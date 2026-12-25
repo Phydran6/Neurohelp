@@ -460,7 +460,7 @@ falsch auffällt, ist schlimmer als gar keiner.
    - Eigene gehostete KI → über das Backend (Schutz deiner Infrastruktur)
    - Nutzereigener Zugang → **direkt vom Gerät**, der Proxy hätte keinen Zweck und wäre eine zusätzliche Station, auf der fremde Daten landen
 4. Der nutzereigene Schlüssel liegt **verschlüsselt lokal** (Keystore / Keychain), nie im Backend.
-5. Fällt ein Weg aus, fällt die App sauber auf die nächste Stufe zurück – nie in eine Fehlermeldung.
+5. **Der Text wechselt nie ungefragt den Empfänger.** Hat der User einen eigenen Zugang (Stufe 2 oder 3) verbunden, geht der Text nur dorthin. Fällt dieser aus, sagt die App ruhig Bescheid und der Ablauf geht ohne KI weiter. Still weitergereicht wird nur unter den Stufen, die die App selbst mitbringt (1 und 1a).
 6. Antwortet gar keine Stufe, bietet die App den Weg zum eigenen Zugang **an** – direkt aus dem Ablauf und wieder zurück. Das Angebot ist freiwillig, kommt nur ohne eigenen Zugang und lässt sich dauerhaft abstellen.
 
 ---

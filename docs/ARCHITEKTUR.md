@@ -87,8 +87,9 @@ App ──▶ AiClient (Interface)
   rotiert
 - Der KI-Toggle aus dem Onboarding schaltet die gesamte Schicht ab – ohne KI läuft die App
   vollständig lokal
-- Fällt eine Stufe aus, geht es **stillschweigend** eine Stufe tiefer. Nie eine technische
-  Fehlermeldung
+- Ist ein eigener Zugang verbunden, geht der Text **nur** dorthin. Fällt er aus, sagt die App
+  Bescheid und fragt niemand anderen. Still weitergereicht wird nur unter den Stufen, die die
+  App mitbringt
 
 ### Die Proxy-Regel – bewusst differenziert
 

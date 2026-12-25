@@ -14,7 +14,7 @@ import '../openrouter/openrouter_model_choice.dart';
 /// Proxy-Regel, sondern ihre andere Hälfte: Der Proxy schützt die eigene
 /// Infrastruktur. Bei fremdem Zugang gäbe es nichts zu schützen – er wäre
 /// nur eine weitere Station, auf der fremde Daten landen.
-class OpenRouterAiClient implements AiClient {
+class OpenRouterAiClient implements OwnAiClient {
   OpenRouterAiClient({
     required OpenRouterAccount account,
     required OpenRouterApi api,
@@ -41,6 +41,9 @@ class OpenRouterAiClient implements AiClient {
   static const Duration _catalogTtl = Duration(hours: 6);
 
   @override
+  bool get isConnected => _account.isConnected;
+
+  @override
   bool get isEnabled => _enabled && _account.isUsable;
 
   @override
@@ -65,8 +68,13 @@ class OpenRouterAiClient implements AiClient {
     }
 
     final key = _account.key;
-    if (key == null || _account.needsReconnect) {
+    if (key == null) {
       throw const AiUnavailableException('Kein eigener KI-Zugang verbunden.');
+    }
+    if (_account.needsReconnect) {
+      throw const AiUnavailableException(
+        'Dein KI-Konto wird nicht mehr angenommen. Verbinde es neu.',
+      );
     }
 
     final system = AiPrompts.systemFor(task, tone);

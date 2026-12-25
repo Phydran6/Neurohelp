@@ -54,8 +54,7 @@ class OpenRouterAccount extends ChangeNotifier {
   ///
   /// Der Schlüssel bleibt trotzdem liegen: Ihn stillschweigend wegzuwerfen
   /// wäre die schlechtere Überraschung. Stattdessen bietet die App einen
-  /// sauberen neuen Login an, und bis dahin läuft die KI eine Stufe
-  /// einfacher weiter.
+  /// sauberen neuen Login an, und bis dahin geht es ohne KI weiter.
   bool get needsReconnect => _needsReconnect;
 
   /// Ob die App diesen Zugang gerade benutzen darf.
@@ -151,7 +150,7 @@ class OpenRouterAccount extends ChangeNotifier {
   /// Meldet, dass OpenRouter den Zugang zurückgewiesen hat.
   ///
   /// Ruft die KI-Schicht auf, wenn eine Anfrage mit 401 zurückkommt. Ab dann
-  /// versucht die App es nicht weiter, sondern geht eine Stufe tiefer.
+  /// fragt die App dort nicht mehr nach, bis der User neu verbunden hat.
   void markRejected() {
     if (_needsReconnect || _key == null) return;
 

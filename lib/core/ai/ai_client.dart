@@ -63,6 +63,16 @@ abstract interface class AiClient {
   Future<void> probe();
 }
 
+/// Eine Stufe, die der User selbst eingerichtet hat.
+///
+/// Ist sie verbunden, geht der Text **nur** dorthin. Antwortet sie nicht, sagt
+/// die App Bescheid, statt ihn an einen anderen Dienst zu schicken: Wem er
+/// seinen Text gibt, hat der User hier ausdrücklich entschieden.
+abstract interface class OwnAiClient implements AiClient {
+  /// Ob ein Zugang hinterlegt ist – auch wenn er gerade nicht funktioniert.
+  bool get isConnected;
+}
+
 /// Die KI ist gerade nicht nutzbar – kein Fehler des Users.
 class AiUnavailableException implements Exception {
   const AiUnavailableException(this.reason, {this.accessHelps = true});
@@ -81,9 +91,10 @@ class AiUnavailableException implements Exception {
 
 /// Der User hat die Anfrage selbst abgebrochen.
 ///
-/// Eigener Typ, damit die Schicht darüber **nicht** eine Stufe tiefer geht:
-/// Wer „doch nicht" sagt, will seinen Text auch nicht bei einem anderen
-/// Anbieter haben. Für die Abläufe ist es eine gewöhnliche Unverfügbarkeit.
+/// Eigener Typ, damit die Schicht darüber die Meldung unverändert lässt und
+/// niemand anderen fragt: Wer „doch nicht" sagt, will seinen Text auch nicht
+/// bei einem anderen Anbieter haben. Für die Abläufe ist es eine gewöhnliche
+/// Unverfügbarkeit.
 class AiCancelledException extends AiUnavailableException {
   const AiCancelledException()
     : super(

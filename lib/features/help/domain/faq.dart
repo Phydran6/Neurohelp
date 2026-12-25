@@ -77,6 +77,8 @@ abstract final class FaqCatalog {
           'einmal an – ein Tap, du musst nichts kopieren und nichts '
           'einrichten. Danach gehen die Texte, die die KI verarbeitet, '
           'direkt von deinem Gerät zum Anbieter, statt über unseren Server. '
+          'Antwortet dein Konto einmal nicht, sage ich dir Bescheid und '
+          'schicke den Text an niemand anderen. '
           'Das Angebot steht in den Einstellungen unter „KI". Ohne das '
           'funktioniert alles genauso, nur eine Stufe einfacher.',
       keywords: ['ki', 'konto', 'openrouter', 'verbinden', 'besser'],

@@ -7,6 +7,15 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Mit eigenem KI-Zugang gehen deine Texte nur noch dorthin.** Antwortete dein
+  eigener Server, Schlüssel oder dein KI-Konto nicht, ging derselbe Text bisher
+  still an den nächsten Dienst weiter, am Ende über unseren Server. Jetzt sagt
+  Neurohelp dir Bescheid, und du machst ohne KI weiter oder änderst den Zugang.
+  Eine selbst eingetragene KI findest du jetzt auch in den einfachen
+  Einstellungen. Wer nichts Eigenes verbunden hat, merkt keinen Unterschied
+
 ## [0.8.0] - 2026-12-25
 
 ### Added

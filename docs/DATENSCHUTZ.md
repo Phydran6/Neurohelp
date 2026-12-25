@@ -165,6 +165,11 @@ deinem Gerät** an OpenRouter und von dort an den Anbieter des Modells, das
 antwortet. **Unser Server sieht diese Anfragen nicht.** Welcher Anbieter das ist,
 wechselt: Die App wählt zur Laufzeit aus den gerade verfügbaren Modellen.
 
+**Wenn dein Zugang nicht antwortet:** Die App sagt dir Bescheid und schickt den
+Text an niemand anderen, auch nicht an unseren Server. Das gilt genauso, wenn du
+einen eigenen KI-Server oder einen eigenen Schlüssel (zum Beispiel von Anthropic
+oder OpenAI) eingetragen hast: Der Text geht dann nur direkt dorthin.
+
 **Wichtig:** Bei kostenlosen Modellen ist es häufig erlaubt, mit diesen Texten
 Modelle zu trainieren. Das ist der Unterschied zu Punkt 3 und der Grund, warum
 der Hinweis auch in der App direkt am Angebot steht. Gerade bei Arzt- und

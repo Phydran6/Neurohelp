@@ -214,8 +214,9 @@ Future<void> _startUpdates(AppServices services) async {
 ///     steckt.
 ///  4. Die **eigene gehostete KI** über Supabase.
 ///
-/// Fällt oben etwas aus, geht es stillschweigend eine Stufe tiefer. Bleibt
-/// nichts übrig, geht jeder Ablauf seinen lokalen Weg.
+/// Ist 1 oder 2 verbunden, geht der Text **nur** dorthin – auch wenn der Zugang
+/// gerade ausfällt. Still weitergereicht wird nur von 3 nach 4. Bleibt nichts
+/// übrig, geht jeder Ablauf seinen lokalen Weg.
 ///
 /// Der Schalter steht überall zunächst auf „aus" – er kommt gleich aus den
 /// Einstellungen.
@@ -226,13 +227,15 @@ AiClient _buildAi({
   required CustomEndpointAccount customAi,
   required AiHandoff aiHandoff,
 }) {
-  final stages = <AiClient>[
+  final own = <OwnAiClient>[
     CustomEndpointAiClient(
       account: customAi,
       enabled: false,
       handoff: aiHandoff.ask,
     ),
     OpenRouterAiClient(account: openRouter, api: openRouterApi, enabled: false),
+  ];
+  final stages = <AiClient>[
     if (AppConfig.instance.hasSharedAiKey)
       OpenRouterAiClient(
         account: _sharedAccount(openRouterApi),
@@ -242,7 +245,7 @@ AiClient _buildAi({
     if (backend != null) SupabaseAiClient(backend, enabled: false),
   ];
 
-  return LayeredAiClient(stages);
+  return LayeredAiClient(stages, own: own);
 }
 
 /// Der gemeinsame Zugang als ganz normales Konto.

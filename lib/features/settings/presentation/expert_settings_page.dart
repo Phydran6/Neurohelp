@@ -603,13 +603,13 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
   /// Welche Stufe wann dran ist.
   ///
   /// Für Experten gehört das hin: Wer drei Zugänge eintragen kann, will
-  /// wissen, welcher gefragt wird – und warum trotzdem nie eine
-  /// Fehlermeldung kommt.
+  /// wissen, welcher gefragt wird – und wer seinen Text **nicht** bekommt.
   Widget _aiOrderNote(ThemeData theme) => Text(
     'Reihenfolge: was du hier selbst eingetragen hast, dann dein OpenRouter-Zugang'
     '${(AppConfig.instanceOrNull?.hasSharedAiKey ?? false) ? ', dann der fertige Zugang der App' : ''}'
-    ', dann unsere gehostete KI. Fällt eine Stufe aus, geht es still eine '
-    'tiefer – es fällt nie etwas aus, es wird höchstens einfacher.',
+    ', dann unsere gehostete KI. Hast du einen eigenen Zugang, gehen deine '
+    'Texte nur dorthin. Antwortet er nicht, sage ich dir Bescheid und frage '
+    'niemand anderen.',
     key: const Key('settings_ai_order'),
     style: theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
@@ -672,11 +672,9 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
     const SizedBox(height: 8),
     Text(
       account.needsReconnect
-          // Kein Drama daraus machen: Es fällt nichts aus, es wird nur
-          // wieder einfacher.
           ? 'Dein Zugang wird nicht mehr angenommen – abgelaufen oder '
-                'zurückgezogen. Solange läuft alles über den Standardweg '
-                'weiter, es fehlt dir nichts.'
+                'zurückgezogen. Bis du ihn neu verbindest oder trennst, geht '
+                'es ohne KI weiter. Deine Texte gehen an niemand anderen.'
           : 'Verbunden${account.key!.origin == OpenRouterKeyOrigin.manual ? ' (eigener Schlüssel ${account.key!.hint})' : ''}. '
                 'Deine Anfragen gehen direkt von diesem Gerät zum Anbieter – '
                 'ohne Umweg über uns.',

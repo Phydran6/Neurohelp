@@ -7,6 +7,8 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
 ### Added
 
 - **Fehlerprotokoll** (Android). Neurohelp schreibt jetzt auf dem Gerät mit,
@@ -868,7 +870,8 @@ Phase 1 der Bau-Reihenfolge: Projekt-Setup Flutter + GitHub Actions
 - Issue- und Pull-Request-Vorlagen, Dependabot für pub, GitHub Actions und Gradle
 - MIT-Lizenz
 
-[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.8.0
 [0.7.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.7.0
 [0.6.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.5.0

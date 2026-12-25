@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'app/startup.dart';
+import 'core/account/auth_link.dart';
 import 'core/account/data/supabase_account_repository.dart';
 import 'core/account/data/unconfigured_account_repository.dart';
 import 'core/ai/ai_client.dart';
@@ -29,6 +30,8 @@ import 'core/files/file_saver.dart';
 import 'core/logging/app_logger.dart';
 import 'core/logging/diagnostics_log.dart';
 import 'core/security/data/device_app_lock.dart';
+import 'features/ai_handoff/data/system_claude_app.dart';
+import 'features/ai_handoff/presentation/ai_handoff.dart';
 import 'features/calls/data/android_overlay_companion.dart';
 import 'features/calls/data/url_launcher_call_launcher.dart';
 import 'features/calls/domain/call_companion.dart';
@@ -74,6 +77,7 @@ Future<void> main() async {
   // Nach dem ersten Bild, nicht davor: Updates sind nie so eilig, dass der
   // Start darauf warten müsste.
   unawaited(_startUpdates(services));
+  unawaited(services.files.clearLeftovers());
 }
 
 /// Fehler, die niemand abfängt, kommen ins Protokoll. Die übliche
@@ -138,6 +142,9 @@ Future<AppServices> _openServices() async {
   );
   await customAi.load();
 
+  // Der Weg über die Claude-App: Frage hinüber, Antwort zurück.
+  final aiHandoff = AiHandoff(app: const SystemClaudeApp());
+
   final services = AppServices.from(
     database,
     sender: const UrlLauncherMessageSender(),
@@ -151,6 +158,7 @@ Future<AppServices> _openServices() async {
         : SupabaseAccountRepository(client),
     openRouter: openRouter,
     customAi: customAi,
+    aiHandoff: aiHandoff,
     updater: Platform.isAndroid
         ? const AndroidGithubUpdater()
         : (Platform.isIOS ? AppStoreUpdater() : const NoAppUpdater()),
@@ -167,6 +175,7 @@ Future<AppServices> _openServices() async {
       openRouter: openRouter,
       openRouterApi: openRouterApi,
       customAi: customAi,
+      aiHandoff: aiHandoff,
     ),
   );
 
@@ -198,7 +207,7 @@ Future<void> _startUpdates(AppServices services) async {
 /// Vier Wege zur KI, in dieser Reihenfolge:
 ///
 ///  1. Der **selbst eingetragene** Server – OpenWebUI, Ollama, OpenAI,
-///     Anthropic. Wer sich die Mühe gemacht hat, will ihn auch benutzen.
+///     Anthropic – oder die Übergabe an die Claude-App. Wer sich die Mühe gemacht hat, will ihn auch benutzen.
 ///  2. Der **eigene OpenRouter-Zugang**, per Login verbunden.
 ///  3. Der **fertige Zugang**, den wir bezahlen – für alle, die weder zahlen
 ///     noch etwas einrichten wollen. Fehlt, wenn kein Schlüssel im Build
@@ -215,9 +224,14 @@ AiClient _buildAi({
   required OpenRouterAccount openRouter,
   required OpenRouterApi openRouterApi,
   required CustomEndpointAccount customAi,
+  required AiHandoff aiHandoff,
 }) {
   final stages = <AiClient>[
-    CustomEndpointAiClient(account: customAi, enabled: false),
+    CustomEndpointAiClient(
+      account: customAi,
+      enabled: false,
+      handoff: aiHandoff.ask,
+    ),
     OpenRouterAiClient(account: openRouter, api: openRouterApi, enabled: false),
     if (AppConfig.instance.hasSharedAiKey)
       OpenRouterAiClient(
@@ -273,12 +287,13 @@ Future<SupabaseClient?> _connectBackend() async {
     final supabase = await Supabase.initialize(
       url: config.supabaseUrl,
       publishableKey: config.supabaseKey,
-      // Ohne das versucht Supabase, Bestätigungs- und Reset-Links über den
-      // Browser zurück in die App zu holen. Neurohelp arbeitet stattdessen
-      // mit Codes aus der Mail: Die tippt man ab, und sie funktionieren
-      // auch dann, wenn der Link im falschen Browser landet.
+      // Der gedachte Weg ist der Code aus der Mail: Den tippt man ab, und er
+      // funktioniert auch, wenn der Link im falschen Browser landet. Der
+      // Link bleibt der Notausgang – aber nur mit PKCE und nur in der Form,
+      // die [isTrustedAuthLink] durchlässt.
       authOptions: const FlutterAuthClientOptions(
-        authFlowType: AuthFlowType.implicit,
+        authFlowType: AuthFlowType.pkce,
+        detectSessionInUriPredicate: isTrustedAuthLink,
       ),
     ).timeout(_backendTimeout);
     return supabase.client;

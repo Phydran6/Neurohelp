@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../features/ai_handoff/presentation/ai_handoff.dart';
 import '../../features/calls/data/sqlite_call_repository.dart';
 import '../../features/calls/domain/call_companion.dart';
 import '../../features/calls/domain/call_launcher.dart';
@@ -61,6 +62,7 @@ class AppServices {
     required this.backup,
     required this.vault,
     required this.customAi,
+    required this.aiHandoff,
     required this.updater,
     required this.companion,
     required this.capture,
@@ -83,6 +85,7 @@ class AppServices {
     FileOpener? fileOpener,
     OpenRouterAccount? openRouter,
     CustomEndpointAccount? customAi,
+    AiHandoff? aiHandoff,
     BackupVault? vault,
     AppUpdater updater = const NoAppUpdater(),
     CallCompanion companion = const NoCallCompanion(),
@@ -141,6 +144,7 @@ class AppServices {
       customAi:
           customAi ??
           CustomEndpointAccount(store: InMemoryCustomEndpointStore()),
+      aiHandoff: aiHandoff ?? AiHandoff(),
       updater: updater,
       companion: companion,
       capture: capture,
@@ -199,6 +203,9 @@ class AppServices {
   /// Wie [openRouter]: Die Abläufe fragen ihn nie, sie kennen nur [ai].
   final CustomEndpointAccount customAi;
 
+  /// Zeigt die Übergabe an die Claude-App, wenn der User sie gewählt hat.
+  final AiHandoff aiHandoff;
+
   /// Neue Versionen erkennen und anbieten (docs/UPDATES.md). In Tests und
   /// in der Play-Version wirkungslos.
   final AppUpdater updater;
@@ -246,6 +253,9 @@ class AppServices {
     // Auch die Sicherung am Standardplatz. Sonst stünde nach "dieses Gerät
     // ist leergeräumt" die vollständige Historie weiter im Dateisystem.
     await vault.clear();
+
+    // Und die Kopien, die beim Weitergeben entstanden sind.
+    await files.clearLeftovers(olderThan: Duration.zero);
 
     // Das Fehlerprotokoll enthält keine Inhalte, aber Zeitpunkte und
     // Gerätedaten. „Wie frisch installiert" heißt: auch das weg.

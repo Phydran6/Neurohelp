@@ -76,13 +76,17 @@ class BackupService {
   Future<BackupDocument> create() async {
     final tables = <String, List<Map<String, Object?>>>{};
 
-    for (final table in DbSchema.userTables) {
-      final rows = await _db.query(table);
-      tables[table] = [
-        for (final row in rows)
-          if (!_isExcluded(table, row)) Map<String, Object?>.from(row),
-      ];
-    }
+    // In einer Transaktion: Schreibt gerade ein Ablauf mit, stünde sonst ein
+    // Vorgang in der Datei, dessen Einträge fehlen.
+    await _db.transaction((txn) async {
+      for (final table in DbSchema.userTables) {
+        final rows = await txn.query(table);
+        tables[table] = [
+          for (final row in rows)
+            if (!_isExcluded(table, row)) Map<String, Object?>.from(row),
+        ];
+      }
+    });
 
     final document = BackupDocument(
       schemaVersion: DbSchema.version,
@@ -137,6 +141,19 @@ class BackupService {
       await _db.transaction((txn) async {
         if (mode == RestoreMode.replace) {
           for (final table in DbSchema.userTables) {
+            if (table == DbSchema.tableSettings) {
+              // Was nicht in der Sicherung steht, darf beim Ersetzen nicht
+              // verschwinden. Sonst wäre die App-Sperre nach dem Einspielen
+              // still aus, obwohl der User sie eingerichtet hat.
+              await txn.delete(
+                table,
+                where:
+                    'key NOT IN '
+                    '(${List.filled(excludedSettings.length, '?').join(', ')})',
+                whereArgs: excludedSettings.toList(),
+              );
+              continue;
+            }
             await txn.delete(table);
           }
         }

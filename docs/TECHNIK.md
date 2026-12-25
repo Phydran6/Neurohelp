@@ -224,7 +224,7 @@ Nur `main`. Gearbeitet wird auf kurzen Branches, die per Pull Request nach
 
 | Workflow | Auslöser | Ergebnis |
 |---|---|---|
-| [`ci.yml`](../.github/workflows/ci.yml) | Push / PR auf `main` | Format, Analyse, Tests, Debug-Builds |
+| [`ci.yml`](../.github/workflows/ci.yml) | Push / PR auf `main` | Format, Analyse, Tests, Debug-Builds (iOS nur im PR) |
 | [`auto-release.yml`](../.github/workflows/auto-release.yml) | CI grün auf `main` | Version, Changelog, Tag |
 | [`release.yml`](../.github/workflows/release.yml) | Tag `v*.*.*` / auto-release | APK, AAB, IPA + GitHub-Release |
 | [`deploy.yml`](../.github/workflows/deploy.yml) | nach Release / manuell | Play Store (internal), App Store |

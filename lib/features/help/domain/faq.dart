@@ -82,6 +82,16 @@ abstract final class FaqCatalog {
       keywords: ['ki', 'konto', 'openrouter', 'verbinden', 'besser'],
     ),
     FaqEntry(
+      id: 'ki-antwortet-nicht',
+      question: 'Was mache ich, wenn die KI nicht erreichbar ist?',
+      answer:
+          'Du kannst einfach ohne sie weitermachen. Wenn du magst, führt dich '
+          '„Zeig mir, wie" unter der Meldung zu einem eigenen KI-Konto. '
+          'Stört dich der Hinweis, tippe auf „Nicht mehr zeigen" oder '
+          'schalte ihn in den Einstellungen bei der KI aus.',
+      keywords: ['ki', 'erreichbar', 'antwortet', 'hinweis'],
+    ),
+    FaqEntry(
       id: 'eigenes-ki-konto-daten',
       question: 'Was passiert mit meinen Texten beim eigenen KI-Konto?',
       answer:
@@ -99,18 +109,36 @@ abstract final class FaqCatalog {
       answer:
           'Damit niemand anders deine Vorgänge sieht. Es wird einmal beim '
           'Öffnen gefragt – danach ist alles frei nutzbar. Eine Hürde, '
-          'nicht sieben.',
+          'nicht sieben.\n\n'
+          'Warst du länger als fünf Minuten in einer anderen App, fragt sie '
+          'noch einmal. Was du gerade offen hattest, ist danach noch da.',
       keywords: ['pin', 'biometrie', 'fingerabdruck', 'sperre', 'passwort'],
     ),
     FaqEntry(
       id: 'pin-vergessen',
       question: 'Ich habe meine PIN vergessen. Was jetzt?',
       answer:
-          'Melde dich mit deinem Konto neu an. Beim ersten Bildschirm gibt es '
-          '„Passwort vergessen": Du bekommst einen Code per '
-          'Mail, setzt damit ein neues Passwort und kannst danach eine neue '
-          'PIN vergeben.',
-      keywords: ['pin', 'vergessen', 'passwort', 'wiederherstellung'],
+          'Probier zuerst Fingerabdruck oder Gesicht, falls du das '
+          'eingeschaltet hast. Oder nimm einen deiner '
+          'Wiederherstellungs-Codes, wenn du welche angelegt hast: Der Knopf '
+          'dafür steht auf dem Sperrbildschirm. Bist du drin, vergibst du in '
+          'den Einstellungen eine neue PIN.\n\n'
+          'Geht beides nicht, bleibt nur, die App neu zu installieren. Das '
+          'löscht, was in ihr liegt. Zurück kommt es nur aus einer '
+          'Sicherung – aus einer Datei, die du selbst abgelegt hast, oder '
+          'aus der Sicherung deines Telefons. Dein Konto-Passwort öffnet die '
+          'Sperre nicht: Die PIN gibt es nur auf diesem Gerät.\n\n'
+          'Kommst du gerade noch rein? Dann leg dir '
+          'Wiederherstellungs-Codes an: in den Einstellungen unter „Ich '
+          'weiß, was ich tue", dort bei „App-Sperre".',
+      keywords: [
+        'pin',
+        'vergessen',
+        'passwort',
+        'wiederherstellung',
+        'code',
+        'sperre',
+      ],
     ),
     FaqEntry(
       id: 'bestaetigungs-code',
@@ -210,11 +238,26 @@ abstract final class FaqCatalog {
       keywords: ['einstellungen', 'experte', 'einfach', 'modus'],
     ),
     FaqEntry(
+      id: 'claude-abo',
+      question: 'Kann ich mein Claude-Abo benutzen?',
+      answer:
+          'Nur über einen Umweg: Du gibst die fertige Frage an die Claude-App '
+          'weiter, kopierst dort die Antwort und fügst sie hier ein. '
+          'Innerhalb von Neurohelp geht es mit dem Abo nicht, weil Anthropic '
+          'das anderen Apps nicht erlaubt.\n\n'
+          'Bequemer ist ein eigener Schlüssel von platform.claude.com: Dann '
+          'antwortet Claude direkt hier. Das kostet getrennt vom Abo, aber '
+          'meist deutlich weniger als einen Cent pro Anfrage.\n\n'
+          'Beides findest du in den Einstellungen unter „Ich weiß, was ich '
+          'tue" → „Claude oder eigenen KI-Server nutzen".',
+      keywords: ['claude', 'abo', 'pro', 'max', 'anthropic', 'claude-app'],
+    ),
+    FaqEntry(
       id: 'eigener-ki-server',
       question: 'Kann ich meine eigene KI benutzen – OpenWebUI, Ollama?',
       answer:
           'Ja. In den Einstellungen unter „Ich weiß, was ich tue" gibt es '
-          '„Eigenen KI-Server eintragen". Du gibst Adresse, Modell und – '
+          '„Claude oder eigenen KI-Server nutzen". Du gibst Adresse, Modell und – '
           'falls nötig – einen Schlüssel an; die App probiert es einmal aus, '
           'bevor sie es speichert.\n\n'
           'Unterstützt wird alles, was die OpenAI-Schnittstelle spricht '
@@ -222,7 +265,8 @@ abstract final class FaqCatalog {
           'Die Anfragen gehen dann direkt von deinem Gerät dorthin.\n\n'
           'Wichtig: Ein ChatGPT-Plus- oder Claude-Abo ist nicht dasselbe wie '
           'ein Schlüssel für die Schnittstelle. Die werden getrennt '
-          'abgerechnet.',
+          'abgerechnet. Für Claude gibt es deshalb auch den Weg über die '
+          'Claude-App.',
       keywords: [
         'ollama',
         'openwebui',
@@ -266,8 +310,10 @@ abstract final class FaqCatalog {
       id: 'zwei-faktor',
       question: 'Was ist die Zwei-Faktor-Anmeldung und muss ich die haben?',
       answer:
-          'Nein, sie ist freiwillig. Sie verlangt beim Anmelden zusätzlich '
-          'einen Code aus einer Authenticator-App. Du kannst sie im '
+          'Nein, sie ist freiwillig. Wer dein Passwort kennt, kann damit '
+          'allein weder das Passwort ändern noch dein Konto löschen: Dafür '
+          'braucht es zusätzlich einen Code aus deiner Authenticator-App. Du '
+          'kannst sie im '
           'Onboarding überspringen und jederzeit in den Einstellungen '
           'nachholen – oder wieder entfernen.',
       keywords: ['2fa', 'mfa', 'zwei-faktor', 'authenticator', 'totp'],

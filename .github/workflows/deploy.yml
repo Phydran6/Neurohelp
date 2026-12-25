@@ -14,13 +14,12 @@ name: Deploy
 #              Fehlen die Angaben für den Apple-Prüfer (REVIEW_*), geht der
 #              Build stattdessen an TestFlight – mit Warnung, nicht rot.
 #
-# Läuft automatisch nach einem erfolgreichen Release oder manuell.
+# Wird von release.yml gestartet, sobald das GitHub-Release steht, oder von
+# Hand. Android und iOS laufen unabhängig: Fehlt für iOS ein Mac-Rechner,
+# startet ios-retry nur diesen Teil neu.
 # Ohne hinterlegte Store-Secrets werden die Schritte sauber übersprungen.
 
 on:
-  workflow_run:
-    workflows: [Release]
-    types: [completed]
   workflow_dispatch:
     inputs:
       target:
@@ -29,6 +28,11 @@ on:
         default: both
         type: choice
         options: [both, android, ios]
+      attempt:
+        description: "Zählt die iOS-Versuche, von Hand nicht ändern"
+        required: false
+        default: "1"
+        type: string
 
 env:
   FLUTTER_CHANNEL: stable
@@ -37,21 +41,19 @@ env:
   # der lokalen Version und mit promote.yml / store-screenshots.yml.
   FLUTTER_VERSION: "3.44.9"
 
+# Nur lesen. Mehr braucht hier kein Schritt, und eine unterwanderte Action
+# könnte sonst mit dem Token ins Repository schreiben.
+permissions:
+  contents: read
+
 jobs:
   android:
     name: Google Play
     runs-on: ubuntu-latest
-    if: >-
-      github.event_name == 'workflow_dispatch' &&
-      (inputs.target == 'both' || inputs.target == 'android') ||
-      github.event.workflow_run.conclusion == 'success'
+    if: inputs.target == 'both' || inputs.target == 'android'
     steps:
-      # Nach einem Release genau den getaggten Commit bauen. Ohne `ref`
-      # checkt workflow_run den neuesten Stand von main aus – nicht das,
-      # was released wurde.
+      # Baut den Stand, mit dem gestartet wurde – nach einem Release den Tag.
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Play-Secrets vorhanden?
         id: gate
@@ -154,17 +156,10 @@ jobs:
     # etwa 30. Lehnt Apple einen Build bei der Verarbeitung ab, wartet
     # deliver sonst bis zum 6-Stunden-Limit (siehe promote.yml).
     timeout-minutes: 100
-    if: >-
-      github.event_name == 'workflow_dispatch' &&
-      (inputs.target == 'both' || inputs.target == 'ios') ||
-      github.event.workflow_run.conclusion == 'success'
+    if: inputs.target == 'both' || inputs.target == 'ios'
     steps:
-      # Nach einem Release genau den getaggten Commit bauen. Ohne `ref`
-      # checkt workflow_run den neuesten Stand von main aus – nicht das,
-      # was released wurde.
+      # Baut den Stand, mit dem gestartet wurde – nach einem Release den Tag.
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: iOS-SDK aktuell genug?
         run: bash scripts/check_ios_sdk.sh
@@ -273,3 +268,23 @@ jobs:
               version:"$ios_version" \
               build_number:"${{ github.run_number }}"
           fi
+
+  ios-retry:
+    name: iOS erneut versuchen
+    runs-on: ubuntu-latest
+    needs: ios
+    # Kein freier Mac-Rechner zählt bei GitHub als „cancelled". Den genauen
+    # Grund prüft das Skript.
+    if: always() && needs.ios.result == 'cancelled'
+    permissions:
+      contents: read
+      checks: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Neu starten, falls kein Rechner frei war
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTEMPT: ${{ inputs.attempt }}
+        run: bash scripts/retry_ios_deploy.sh

@@ -27,6 +27,13 @@ val hasReleaseSigning = keystorePropertiesFile.exists()
 // (release.yml setzt das fuer die APK).
 val selfUpdate = providers.environmentVariable("NEUROHELP_SELF_UPDATE").orNull == "true"
 
+// "Aufgaben aus anderen Apps" (docs/APP-EINGANG.md) braucht den
+// Benachrichtigungs-Zugriff. Play Protect sperrt jede App damit, die aus dem
+// Browser installiert wird. Die Standard-APK fuer GitHub baut deshalb ohne
+// (NEUROHELP_APP_INPUT=false, setzt release.yml). Debug, AAB und die APK
+// "mit-app-eingang" behalten den Dienst.
+val appInput = providers.environmentVariable("NEUROHELP_APP_INPUT").orNull != "false"
+
 android {
     namespace = "will.neurohelp.help"
     compileSdk = flutter.compileSdkVersion
@@ -74,6 +81,22 @@ android {
             }
             isMinifyEnabled = true
             isShrinkResources = true
+            // Eigene Regeln, ohne die der Release-Build beim Start abstuerzt
+            // (siehe proguard-rules.pro).
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+    }
+}
+
+// Hoechste Prioritaet beim Zusammenfuehren der Manifeste - nur so greift das
+// `tools:node="remove"` gegen den Eintrag im Haupt-Manifest.
+androidComponents {
+    onVariants { variant ->
+        if (!appInput) {
+            variant.sources.manifests.addStaticManifestFile("src/withoutAppInput/AndroidManifest.xml")
         }
     }
 }

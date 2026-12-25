@@ -81,11 +81,14 @@ class CustomEndpointAccount extends ChangeNotifier {
       throw CustomEndpointException(CustomEndpointFailure.malformed, problem);
     }
 
-    await complete(
-      endpoint,
-      system: 'Antworte mit einem einzigen Wort.',
-      input: 'Verbindungstest.',
-    );
+    // Bei der Übergabe an die Claude-App gibt es nichts anzufragen.
+    if (!endpoint.isHandoff) {
+      await complete(
+        endpoint,
+        system: 'Antworte mit einem einzigen Wort.',
+        input: 'Verbindungstest.',
+      );
+    }
 
     await _store.write(endpoint);
     _endpoint = endpoint;
@@ -153,6 +156,16 @@ class CustomEndpointAccount extends ChangeNotifier {
 
     if (response.statusCode >= 400) {
       final body = _short(response.body);
+      // Der häufigste Stolperstein mit einem frischen Anthropic-Schlüssel.
+      if (body.toLowerCase().contains('credit balance')) {
+        throw CustomEndpointException(
+          CustomEndpointFailure.server,
+          'Der Schlüssel stimmt, aber auf dem Konto ist kein Guthaben. Das '
+          'lädst du unter platform.claude.com auf.',
+          technical: 'HTTP ${response.statusCode}: $body',
+        );
+      }
+
       final aboutModel = body.toLowerCase().contains('model');
       throw CustomEndpointException(
         aboutModel
@@ -191,6 +204,7 @@ class CustomEndpointAccount extends ChangeNotifier {
     final text = switch (kind) {
       CustomEndpointKind.openAiCompatible => _openAiText(json),
       CustomEndpointKind.anthropic => _anthropicText(json),
+      CustomEndpointKind.claudeApp => null,
     };
 
     if (text == null || text.trim().isEmpty) {
@@ -212,7 +226,10 @@ class CustomEndpointAccount extends ChangeNotifier {
     final message = first['message'];
     if (message is! Map<String, Object?>) return null;
 
-    return message['content'] as String?;
+    // Manche Server liefern hier eine Liste statt Text. Das ist „keine
+    // Antwort", kein Absturz.
+    final content = message['content'];
+    return content is String ? content : null;
   }
 
   static String? _anthropicText(Map<String, Object?> json) {

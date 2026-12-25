@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/di/app_services.dart';
+import '../../../shared/widgets/second_factor.dart';
 import '../../../shared/widgets/text_context_menu.dart';
 
 /// „Passwort ändern" – in beiden Wegen durch die Einstellungen dieselbe Zeile.
@@ -55,7 +56,8 @@ class ChangePasswordTile extends StatelessWidget {
     if (password == null || !context.mounted) return;
 
     await onRun(() async {
-      await AppScope.of(context).account.changePassword(password);
+      final account = AppScope.of(context).account;
+      await withSecondFactor(context, () => account.changePassword(password));
       onChanged();
     });
   }

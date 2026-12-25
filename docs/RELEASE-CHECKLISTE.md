@@ -60,6 +60,74 @@ Vorgehen:
 5. **Produktionszugriff beantragen** (eigener Menüpunkt, erscheint erst, wenn
    die Bedingung erfüllt ist)
 
+#### Antworten im Antrag, Schritt 1 „Dein geschlossener Test"
+
+Höchstens 300 Zeichen je Feld. Die Texte sind bewusst allgemein gehalten;
+eigene Beobachtungen vor dem Absenden ergänzen.
+
+**Wie hast du Nutzer für deinen geschlossenen Test angeworben?**
+
+```text
+Getestet haben Freunde von mir und ich selbst. Ich habe sie direkt angesprochen und gefragt, ob sie die App ausprobieren möchten. Einen kostenpflichtigen Anbieter für Tests habe ich nicht beauftragt.
+```
+
+**Wie einfach oder schwierig war es, Tester anzuwerben?**
+Weder schwierig noch einfach
+
+**Beschreibe die Interaktionen der Tester**
+
+```text
+Im Test wurden alle Hauptfunktionen genutzt: Aufgaben in kleine Schritte zerlegen, Nachrichten formulieren, Anrufe vorbereiten und Termine klären. Die Nutzung entsprach dem, was ich auch von echten Nutzern erwarte.
+```
+
+**Fasse das Feedback zusammen und wie du es eingeholt hast**
+
+```text
+Ich habe das Feedback direkt bei den Testern eingeholt. Es war zu allen Funktionen größtenteils positiv. Eigene Erfahrungen aus dem Test sind ebenfalls eingeflossen. Die App wurde während der Testphase laufend verbessert und aktualisiert.
+```
+
+#### Antworten im Antrag, Schritt 2 „Deine App"
+
+**Welche Zielgruppe möchtest du mit deiner App erreichen?**
+
+```text
+Neurodivergente Menschen, zum Beispiel mit ADHS oder Autismus, und alle, denen Alltagsaufgaben wie Anrufe, Nachrichten oder Termine schwerfallen. Eine Diagnose ist nicht nötig. Die App ist ein Werkzeug zur Alltagsorganisation, kein Medizinprodukt.
+```
+
+**Beschreibe, welchen Mehrwert deine App Nutzern bietet**
+
+```text
+Neurohelp zerlegt große Aufgaben in kleine Schritte und hilft beim Schreiben von Nachrichten, bei Anrufen und Terminen. Die App ist reizarm und macht keinen Druck: keine Punkte, keine Streaks. Einträge bleiben lokal auf dem Gerät, KI ist freiwillig.
+```
+
+**Wie viele Installationen erwartest du im ersten Jahr?**
+Ich weiß es nicht
+
+#### Antworten im Antrag, Schritt 3 „Deine Produktionsbereitschaft"
+
+**Welche Änderungen hast du basierend auf dem geschlossenen Test vorgenommen?**
+
+```text
+Ich habe während der Testphase viel verbessert: Abstürze beim Start behoben, verständliche Fehlermeldungen ergänzt, die Sicherung und Wiederherstellung der Daten repariert, die App-Sperre verbessert und Fehler bei geänderten Android-Einstellungen wie fetter Schrift beseitigt.
+```
+
+**Wie bist du zu dem Schluss gekommen, dass deine App bereit ist?**
+
+```text
+Die Hauptfunktionen wurden im Test genutzt und größtenteils positiv bewertet. Gefundene Fehler wurden behoben. Zusätzlich durchläuft jede Änderung automatische Tests, und der Start der App wird vor jeder Veröffentlichung geprüft.
+```
+
+#### Antworten im Antrag, Schritt 4 „Zusätzliche Tests"
+
+Beschrieben werden soll der Unterschied zum vorigen geschlossenen Test.
+Nur nennen, was seitdem wirklich neu ist.
+
+**Was hast du dieses Mal anders gemacht?**
+
+```text
+Dieses Mal habe ich die App in kürzeren Abständen aktualisiert und gefundene Fehler direkt behoben, vor allem beim Start, bei der Datensicherung und der App-Sperre. Neu ist auch ein automatischer Test, der den Start der fertigen App auf einem Android-Emulator prüft.
+```
+
 **Organisationskonto:** Diese Hürde entfällt. Wenn das Projekt ohnehin unter
 einer Firma läuft, ist der Wechsel der Kontoart der schnellere Weg – er
 verlangt eine D-U-N-S-Nummer und dauert selbst ein paar Tage.

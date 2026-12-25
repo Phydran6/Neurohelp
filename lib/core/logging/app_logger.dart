@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 
 import 'diagnostics_log.dart';
+import 'log_redaction.dart';
 
 /// Schweregrad einer Log-Ausgabe.
 enum LogLevel { debug, info, warning, error }
@@ -77,16 +78,18 @@ abstract final class AppLogger {
     );
   }
 
-  /// Ein Eintrag fürs Fehlerprotokoll: Meldung, Fehler, gekürzter Stack.
+  /// Ein Eintrag fürs Fehlerprotokoll: Meldung, Fehler, gekürzter Stack –
+  /// ohne Inhalte, die in Fehlertexten stecken können.
   @visibleForTesting
   static String formatEntry(
     String message, {
     Object? error,
     StackTrace? stackTrace,
   }) {
-    final buffer = StringBuffer(message);
+    final buffer = StringBuffer(redactForLog(message));
     if (error != null) {
-      var text = '$error';
+      // Erst filtern, dann kürzen: Ein halbes Token erkennt der Filter nicht.
+      var text = redactForLog('$error');
       if (text.length > _maxErrorChars) {
         text = '${text.substring(0, _maxErrorChars)} …';
       }

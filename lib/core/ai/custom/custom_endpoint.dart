@@ -8,8 +8,15 @@ enum CustomEndpointKind {
   /// OpenAI, OpenWebUI, LM Studio, Ollama, Groq, LocalAI, vLLM …
   openAiCompatible,
 
-  /// Anthropic (Claude) mit `x-api-key`.
+  /// Anthropic (Claude) mit `x-api-key`. Wird pro Anfrage abgerechnet.
   anthropic,
+
+  /// Die Claude-App des Users, mit seinem Abo oder kostenlosen Konto.
+  ///
+  /// Keine Schnittstelle, sondern eine Übergabe: Der User fragt selbst in
+  /// Claude und bringt die Antwort zurück. Ein Login mit dem Abo oder
+  /// Anfragen über dessen Zugangsdaten sind Fremd-Apps nicht erlaubt.
+  claudeApp,
 }
 
 /// Ein selbst eingetragener KI-Zugang (Konzept, Abschnitt 17a, Expertenweg).
@@ -32,7 +39,18 @@ class CustomAiEndpoint {
     this.apiKey = '',
   });
 
+  /// Der Zugang über die Claude-App. Adresse und Modell dienen nur der
+  /// Ablage; gefragt wird dort nichts von hier aus.
+  static const CustomAiEndpoint claudeApp = CustomAiEndpoint(
+    kind: CustomEndpointKind.claudeApp,
+    baseUrl: 'https://claude.ai',
+    model: 'claude-app',
+  );
+
   final CustomEndpointKind kind;
+
+  /// Ob der User die Frage selbst weitergibt, statt dass die App sie schickt.
+  bool get isHandoff => kind == CustomEndpointKind.claudeApp;
 
   /// Die Adresse ohne den Aufruf am Ende, z.B. `https://api.openai.com/v1`.
   final String baseUrl;
@@ -52,6 +70,7 @@ class CustomAiEndpoint {
 
   /// Was in den Einstellungen steht – Adresse ohne Schema, plus Modell.
   String get label {
+    if (isHandoff) return 'Claude-App mit deinem Konto';
     final host = Uri.tryParse(baseUrl)?.host;
     final where = host == null || host.isEmpty ? baseUrl : host;
     return '$where · $model';
@@ -66,6 +85,9 @@ class CustomAiEndpoint {
     return '••••${value.substring(value.length - 4)}';
   }
 
+  /// Zugang samt Schlüsselhinweis, wo es einen Schlüssel geben kann.
+  String get summary => isHandoff ? label : '$label ($keyHint)';
+
   /// Die vollständige Adresse für eine Anfrage.
   ///
   /// Tolerant gegenüber dem, was Leute eintragen: mit und ohne Schrägstrich
@@ -76,17 +98,22 @@ class CustomAiEndpoint {
     final suffix = switch (kind) {
       CustomEndpointKind.openAiCompatible => '/chat/completions',
       CustomEndpointKind.anthropic => '/messages',
+      CustomEndpointKind.claudeApp => throw _noRequest,
     };
 
     if (trimmed.endsWith(suffix)) return Uri.parse(trimmed);
     return Uri.parse('$trimmed$suffix');
   }
 
+  static UnsupportedError get _noRequest =>
+      UnsupportedError('Die Claude-App hat keine Schnittstelle.');
+
   /// Ob die Eingaben überhaupt einen Versuch wert sind.
   ///
   /// Wird **vor** dem Speichern geprüft. Ein Zugang, der erst mitten in einem
   /// Ablauf als unbrauchbar auffällt, ist schlimmer als gar keiner.
   String? get problem {
+    if (isHandoff) return null;
     final uri = Uri.tryParse(baseUrl.trim());
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
       return 'Die Adresse sieht nicht nach einer Adresse aus. Sie fängt mit '
@@ -114,14 +141,25 @@ class CustomAiEndpoint {
   static bool _isLocalHost(String host) {
     final h = host.toLowerCase();
     if (h == 'localhost' || h == '::1' || h.endsWith('.local')) return true;
-    if (h.startsWith('127.') || h.startsWith('10.')) return true;
-    if (h.startsWith('192.168.')) return true;
-    final match = RegExp(r'^172\.(\d+)\.').firstMatch(h);
-    if (match != null) {
-      final second = int.parse(match.group(1)!);
-      return second >= 16 && second <= 31;
-    }
-    return false;
+
+    // Nur echte IPv4-Adressen. Ein bloßer Blick auf den Anfang hielte auch
+    // `10.example.com` für das Heimnetz – und schickte den Schlüssel
+    // unverschlüsselt ins Internet.
+    final parts = h.split('.').map(_octet).toList();
+    if (parts.length != 4 || parts.contains(null)) return false;
+
+    final first = parts[0]!;
+    final second = parts[1]!;
+    return first == 127 ||
+        first == 10 ||
+        (first == 192 && second == 168) ||
+        (first == 172 && second >= 16 && second <= 31);
+  }
+
+  static int? _octet(String text) {
+    if (!RegExp(r'^\d{1,3}$').hasMatch(text)) return null;
+    final value = int.parse(text);
+    return value <= 255 ? value : null;
   }
 
   Map<String, String> get headers => switch (kind) {
@@ -136,6 +174,7 @@ class CustomAiEndpoint {
       // Meldung liest sich wie ein falscher Schlüssel.
       'anthropic-version': '2023-06-01',
     },
+    CustomEndpointKind.claudeApp => throw _noRequest,
   };
 
   Map<String, Object?> requestBody({
@@ -151,14 +190,16 @@ class CustomAiEndpoint {
     },
     CustomEndpointKind.anthropic => {
       'model': model.trim(),
-      // Pflichtfeld bei Anthropic, anders als bei OpenAI. Großzügig genug
-      // für eine zerlegte Aufgabe, klein genug, um nicht zu entgleisen.
-      'max_tokens': 1024,
+      // Pflichtfeld bei Anthropic, anders als bei OpenAI. Neuere Modelle
+      // denken vor der Antwort nach, und das zählt mit: Zu knapp, und es
+      // kommt gar kein Text zurück. Bezahlt wird nur, was wirklich anfällt.
+      'max_tokens': 8192,
       'system': system,
       'messages': [
         {'role': 'user', 'content': input},
       ],
     },
+    CustomEndpointKind.claudeApp => throw _noRequest,
   };
 
   CustomAiEndpoint copyWith({
@@ -210,6 +251,18 @@ class CustomEndpointPreset {
 
   static const List<CustomEndpointPreset> all = [
     CustomEndpointPreset(
+      id: 'anthropic',
+      label: 'Anthropic (API-Schlüssel)',
+      kind: CustomEndpointKind.anthropic,
+      baseUrl: 'https://api.anthropic.com/v1',
+      model: 'claude-haiku-5-5',
+      hint:
+          'Schlüssel und Guthaben gibt es unter platform.claude.com. 1.000 '
+          'Anfragen kosten mit diesem Modell grob unter einem Dollar '
+          '(Preis von Dezember 2026). Das läuft getrennt von deinem '
+          'Claude-Abo. Ein Ausgabenlimit kannst du dort selbst setzen.',
+    ),
+    CustomEndpointPreset(
       id: 'openai',
       label: 'OpenAI (ChatGPT-Konto)',
       kind: CustomEndpointKind.openAiCompatible,
@@ -219,16 +272,6 @@ class CustomEndpointPreset {
           'Schlüssel unter platform.openai.com/api-keys. Achtung: Ein '
           'ChatGPT-Plus-Abo ist nicht dasselbe – die Schnittstelle wird '
           'getrennt abgerechnet.',
-    ),
-    CustomEndpointPreset(
-      id: 'anthropic',
-      label: 'Anthropic (Claude)',
-      kind: CustomEndpointKind.anthropic,
-      baseUrl: 'https://api.anthropic.com/v1',
-      model: 'claude-haiku-4-5-20251001',
-      hint:
-          'Schlüssel unter console.anthropic.com. Auch hier gilt: Ein '
-          'Claude-Abo ist nicht die Schnittstelle.',
     ),
     CustomEndpointPreset(
       id: 'openwebui',
@@ -249,6 +292,16 @@ class CustomEndpointPreset {
       hint:
           'Meist ohne Schlüssel. Ollama muss auf allen Adressen lauschen, '
           'sonst kommt das Telefon nicht heran.',
+    ),
+    CustomEndpointPreset(
+      id: 'claude_app',
+      label: 'Claude-App (dein Konto)',
+      kind: CustomEndpointKind.claudeApp,
+      baseUrl: '',
+      model: '',
+      hint:
+          'Kein Schlüssel nötig, keine Zusatzkosten. Du gibst die Frage mit '
+          'einem Tipp an Claude weiter und bringst die Antwort zurück.',
     ),
   ];
 }

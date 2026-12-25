@@ -15,6 +15,7 @@ import '../../backup/presentation/backup_page.dart';
 import '../../help/presentation/help_page.dart';
 import '../../history/presentation/history_page.dart';
 import '../../security/presentation/mfa_setup_page.dart';
+import 'ai_access_page.dart';
 import 'change_password_tile.dart';
 import 'delete_account_tile.dart';
 import 'settings_page.dart';
@@ -416,6 +417,11 @@ class _GuidedSettingsPageState extends State<GuidedSettingsPage> {
           listenable: openRouter,
           builder: (context, _) => _ownAiCard(theme, openRouter),
         ),
+        const SizedBox(height: 8),
+        AiAccessHintSwitch(
+          value: _settings.aiAccessHint,
+          onChanged: (updated) => setState(() => _settings = updated),
+        ),
       ],
     ];
   }
@@ -559,7 +565,7 @@ class _GuidedSettingsPageState extends State<GuidedSettingsPage> {
       Text(
         _settings.isLocked
             ? 'Beim Öffnen fragt die App einmal nach dir. Danach ist alles '
-                  'frei benutzbar.'
+                  'frei benutzbar. Warst du länger weg, fragt sie noch einmal.'
             : 'Die App fragt beim Öffnen nichts. Das ist in Ordnung, wenn '
                   'nur du an dieses Handy gehst.',
         style: theme.textTheme.bodyMedium?.copyWith(

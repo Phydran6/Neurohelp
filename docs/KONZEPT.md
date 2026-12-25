@@ -274,6 +274,8 @@ Daraus speist sich der Historie-Check am Anfang **jedes** Features.
 | **Biometrie** | Fingerabdruck / Gesichtsscan |
 | **PIN / Passwort** | Rückfallebene |
 
+War die App länger als fünf Minuten im Hintergrund, fragt sie erneut. Kürzere Wege – zur Mail, zum Telefon, zur Authenticator-App – kosten nichts. Angefangenes bleibt dabei stehen. Im App-Umschalter ist der Inhalt verdeckt.
+
 ### Ebene 2 – MFA (nur bei Einrichtung / sensiblen Aktionen)
 TOTP-Authenticator-Apps, mit geführter Anleitung. **Nicht** bei jedem Öffnen.
 
@@ -439,6 +441,10 @@ falsch auffällt, ist schlimmer als gar keiner.
 > technisch nicht und wird es nicht geben (siehe „Verworfene Wege"). Wer ein
 > solches Abo hat, braucht zusätzlich einen Schlüssel für die Schnittstelle –
 > die App sagt das an der Stelle, an der man es sonst falsch verstehen würde.
+>
+> **Für Claude gibt es stattdessen eine Übergabe:** Die App reicht die fertige
+> Frage an die Claude-App weiter, der User bringt die Antwort zurück. Kein
+> Login, keine Zugangsdaten, keine Zusatzkosten.
 
 ### Warum OpenRouter
 - Offizieller OAuth-Login: die App tauscht einen Code gegen einen **nutzereigenen Schlüssel**. Der User sieht nie einen Schlüssel, kopiert nichts.
@@ -455,6 +461,7 @@ falsch auffällt, ist schlimmer als gar keiner.
    - Nutzereigener Zugang → **direkt vom Gerät**, der Proxy hätte keinen Zweck und wäre eine zusätzliche Station, auf der fremde Daten landen
 4. Der nutzereigene Schlüssel liegt **verschlüsselt lokal** (Keystore / Keychain), nie im Backend.
 5. Fällt ein Weg aus, fällt die App sauber auf die nächste Stufe zurück – nie in eine Fehlermeldung.
+6. Antwortet gar keine Stufe, bietet die App den Weg zum eigenen Zugang **an** – direkt aus dem Ablauf und wieder zurück. Das Angebot ist freiwillig, kommt nur ohne eigenen Zugang und lässt sich dauerhaft abstellen.
 
 ---
 

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'calendar_service.dart';
 
 /// Erzeugt ICS-Dateien (RFC 5545).
@@ -50,19 +52,29 @@ abstract final class IcsExporter {
       .replaceAll('\\', '\\\\')
       .replaceAll(';', '\\;')
       .replaceAll(',', '\\,')
+      // Auch ein einzelnes CR: Es würde sonst als Zeilenende gelesen, und
+      // der Rest des Titels stünde als eigenes Feld in der Datei.
+      .replaceAll('\r\n', '\n')
+      .replaceAll('\r', '\n')
       .replaceAll('\n', '\\n');
 
   /// Zeilen über 75 Oktetts werden umgebrochen, Fortsetzung mit Leerzeichen.
+  ///
+  /// Gezählt werden Oktetts, umgebrochen wird nur zwischen ganzen Zeichen –
+  /// sonst zerfällt ein Umlaut oder ein Emoji am Zeilenende in zwei Hälften.
   static String _fold(String line) {
-    if (line.length <= 75) return line;
+    final buffer = StringBuffer();
+    var used = 0;
 
-    final buffer = StringBuffer(line.substring(0, 75));
-    var rest = line.substring(75);
-
-    while (rest.isNotEmpty) {
-      final take = rest.length > 74 ? 74 : rest.length;
-      buffer.write('\r\n ${rest.substring(0, take)}');
-      rest = rest.substring(take);
+    for (final rune in line.runes) {
+      final char = String.fromCharCode(rune);
+      final size = utf8.encode(char).length;
+      if (used + size > 75) {
+        buffer.write('\r\n ');
+        used = 1;
+      }
+      buffer.write(char);
+      used += size;
     }
     return buffer.toString();
   }

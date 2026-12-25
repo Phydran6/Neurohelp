@@ -8,6 +8,7 @@ import 'package:neurohelp/core/ai/custom/custom_endpoint.dart';
 import 'package:neurohelp/core/ai/custom/custom_endpoint_account.dart';
 import 'package:neurohelp/core/ai/custom/custom_endpoint_store.dart';
 import 'package:neurohelp/core/ai/data/custom_endpoint_ai_client.dart';
+import 'package:neurohelp/core/ai/data/layered_ai_client.dart';
 
 /// Prüft den selbst eingetragenen KI-Zugang (Konzept, Abschnitt 17a).
 ///
@@ -245,6 +246,46 @@ void main() {
       expect(calls, 0);
     });
 
+    test('fehlendes Guthaben wird als solches benannt', () async {
+      final account = accountWith(
+        (_) async => http.Response(
+          '{"error":{"message":"Your credit balance is too low to access '
+          'the Anthropic API."}}',
+          400,
+        ),
+      );
+
+      await expectLater(
+        () => account.connect(anthropic),
+        throwsA(
+          isA<CustomEndpointException>().having(
+            (error) => error.reason,
+            'reason',
+            contains('Guthaben'),
+          ),
+        ),
+      );
+    });
+
+    test('überspringt, was das Modell vorher nachdenkt', () async {
+      final account = accountWith(
+        (_) async => http.Response(
+          jsonEncode({
+            'content': [
+              {'type': 'thinking', 'thinking': '', 'signature': 'x'},
+              {'type': 'text', 'text': 'Kartons besorgen'},
+            ],
+          }),
+          200,
+        ),
+      );
+
+      expect(
+        await account.complete(anthropic, system: 'x', input: 'y'),
+        'Kartons besorgen',
+      );
+    });
+
     test('liest die Antwort von Anthropic aus ihren Blöcken', () async {
       final account = accountWith(
         (_) async => http.Response(
@@ -333,5 +374,111 @@ void main() {
         throwsA(isA<AiUnavailableException>()),
       );
     });
+  });
+
+  group('Claude-App', () {
+    CustomEndpointAccount account() => CustomEndpointAccount(
+      store: InMemoryCustomEndpointStore(CustomAiEndpoint.claudeApp),
+      client: MockClient((_) async => fail('Da darf nichts rausgehen.')),
+    );
+
+    test('verbinden und ausprobieren schickt keine Anfrage', () async {
+      final claude = account();
+      await claude.connect(CustomAiEndpoint.claudeApp);
+      expect(claude.isConnected, isTrue);
+
+      await CustomEndpointAiClient(
+        account: claude,
+        enabled: true,
+        handoff: (_) async => fail('Der Test darf niemanden wegschicken.'),
+      ).probe();
+    });
+
+    test('nach dem Abbrechen wird kein anderer Anbieter gefragt', () async {
+      final claude = account();
+      await claude.load();
+      final other = CustomEndpointAccount(
+        store: InMemoryCustomEndpointStore(openAi),
+        client: MockClient((_) async => fail('Da darf nichts rausgehen.')),
+      );
+      await other.load();
+
+      final layered = LayeredAiClient([
+        CustomEndpointAiClient(
+          account: claude,
+          enabled: true,
+          handoff: (_) async => null,
+        ),
+        CustomEndpointAiClient(account: other, enabled: true),
+      ], enabled: true);
+
+      await expectLater(
+        () => layered.run(AiTask.splitTask, input: 'Umzug'),
+        throwsA(isA<AiCancelledException>()),
+      );
+    });
+  });
+
+  group('Heimnetz', () {
+    String? problemFor(String host) => CustomAiEndpoint(
+      kind: CustomEndpointKind.openAiCompatible,
+      baseUrl: 'http://$host/v1',
+      model: 'llama3.1',
+      apiKey: 'geheim',
+    ).problem;
+
+    test('ein Schlüssel darf unverschlüsselt nur ins eigene Netz', () {
+      for (final host in [
+        'localhost',
+        '127.0.0.1',
+        '10.0.0.5:3000',
+        '192.168.1.10',
+        '172.16.0.1',
+        '172.31.255.1',
+        'server.local',
+      ]) {
+        expect(problemFor(host), isNull, reason: host);
+      }
+    });
+
+    test('eine Adresse, die nur so anfängt, zählt nicht dazu', () {
+      for (final host in [
+        '10.example.com',
+        '192.168.evil.com',
+        '127.0.0.1.evil.com',
+        '172.32.0.1',
+        '172.16.evil.com',
+        '8.8.8.8',
+      ]) {
+        expect(problemFor(host), contains('https://'), reason: host);
+      }
+    });
+  });
+
+  test('eine Antwort in unerwarteter Form ist ein Fehler, kein Absturz', () {
+    final account = CustomEndpointAccount(
+      store: InMemoryCustomEndpointStore(),
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'choices': [
+              {
+                'message': {
+                  'content': [
+                    {'type': 'text', 'text': 'x'},
+                  ],
+                },
+              },
+            ],
+          }),
+          200,
+        ),
+      ),
+    );
+
+    expect(
+      account.complete(openAi, system: 's', input: 'i'),
+      throwsA(isA<CustomEndpointException>()),
+    );
   });
 }

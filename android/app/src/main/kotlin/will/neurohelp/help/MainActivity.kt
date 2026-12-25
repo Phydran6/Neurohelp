@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.WindowManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -18,6 +19,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import will.neurohelp.help.capture.CaptureListenerService
 import will.neurohelp.help.capture.CaptureStore
+import will.neurohelp.help.capture.NotificationLinks
 import will.neurohelp.help.diagnostics.DiagnosticLog
 import will.neurohelp.help.overlay.CallOverlay
 import will.neurohelp.help.update.AppVisibility
@@ -28,11 +30,15 @@ import java.util.concurrent.Executors
 // Android braucht eine FragmentActivity. Ohne das schlaegt die App-Sperre
 // zur Laufzeit fehl (Konzept, Abschnitt 13).
 //
-// Dazu drei Kanaele zu nativem Code, der ohne Flutter laufen muss oder nur
-// nativ geht: Selbst-Update, Anruf-Overlay, Benachrichtigungen lesen.
+// Dazu vier Kanaele zu nativem Code, der ohne Flutter laufen muss oder nur
+// nativ geht: Selbst-Update, Anruf-Overlay, Benachrichtigungen lesen und die
+// Vorschau in der App-Uebersicht.
 class MainActivity : FlutterFragmentActivity() {
     private val background = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+
+    /** Ob die App-Uebersicht den Inhalt nicht zeigen soll. */
+    private var hiddenFromRecents = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Vor super: Haengt der Start in Flutter, ist das die letzte Zeile
@@ -59,16 +65,42 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(messenger, "neurohelp/capture").setMethodCallHandler { call, result ->
             guarded(result) { handleCapture(call, result) }
         }
+        MethodChannel(messenger, "neurohelp/privacy").setMethodCallHandler { call, result ->
+            guarded(result) {
+                if (call.method == "hideFromRecents") {
+                    hideFromRecents(call.arguments == true)
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
     }
 
     override fun onResume() {
         super.onResume()
         AppVisibility.isVisible = true
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
     }
 
     override fun onPause() {
         AppVisibility.isVisible = false
+        // Vor Android 13 gibt es keinen eigenen Schalter fuer die Uebersicht.
+        // FLAG_SECURE verdeckt sie, sperrt aber auch Bildschirmfotos –
+        // deshalb nur, solange die App nicht vorn ist.
+        if (hiddenFromRecents && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
         super.onPause()
+    }
+
+    private fun hideFromRecents(hidden: Boolean) {
+        hiddenFromRecents = hidden
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!hidden)
+        }
     }
 
     override fun onDestroy() {
@@ -137,7 +169,7 @@ class MainActivity : FlutterFragmentActivity() {
             }
             "checkNow" -> async(result) {
                 if (!SelfUpdate.isSupported(this)) return@async SelfUpdate.status(this)
-                val latest = SelfUpdate.fetchLatest()
+                val latest = SelfUpdate.fetchLatest(this)
                 SelfUpdate.remember(
                     this,
                     latest?.takeIf { SelfUpdate.isNewer(it.version, SelfUpdate.currentVersion(this)) },
@@ -221,13 +253,18 @@ class MainActivity : FlutterFragmentActivity() {
         when (call.method) {
             "status" -> result.success(
                 mapOf(
+                    // Fehlt in der Standard-APK fuer GitHub (Play Protect).
+                    "available" to CaptureListenerService.isDeclared(this),
                     "enabled" to store.enabled,
                     "accessGranted" to CaptureListenerService.isAccessGranted(this),
                 ),
             )
             "setEnabled" -> {
                 store.enabled = call.argument<Boolean>("enabled") == true
-                if (!store.enabled) store.clear()
+                if (!store.enabled) {
+                    store.clear()
+                    NotificationLinks.clear()
+                }
                 result.success(null)
             }
             "openAccessSettings" -> {
@@ -251,6 +288,7 @@ class MainActivity : FlutterFragmentActivity() {
                     result.error("argument", "package fehlt", null)
                 } else {
                     store.setMode(pkg, call.argument<String>("mode") ?: CaptureStore.MODE_OFF)
+                    if (store.modeFor(pkg) == CaptureStore.MODE_OFF) NotificationLinks.forget(pkg)
                     result.success(null)
                 }
             }
@@ -271,13 +309,30 @@ class MainActivity : FlutterFragmentActivity() {
                 store.remove(call.argument<List<String>>("ids") ?: emptyList())
                 result.success(null)
             }
+            // Zurueck in die App, aus der eine Aufgabe kam. Sichtbar ist sie
+            // ueber den LAUNCHER-Eintrag in <queries>.
+            "launchableLabel" -> {
+                val pkg = call.argument<String>("package")
+                result.success(pkg?.takeIf { launchIntent(it) != null }?.let { labelOf(it) })
+            }
+            // Erst die Nachricht selbst, sonst die App.
+            "openSource" -> {
+                val linked = call.argument<String>("id")
+                    ?.let { NotificationLinks.open(this, it) } == true
+                val intent = if (linked) null else call.argument<String>("package")?.let { launchIntent(it) }
+                result.success(linked || (intent != null && open(intent)))
+            }
             "wipe" -> {
                 store.wipe()
+                NotificationLinks.clear()
                 result.success(null)
             }
             else -> result.notImplemented()
         }
     }
+
+    private fun launchIntent(pkg: String): Intent? =
+        packageManager.getLaunchIntentForPackage(pkg)
 
     private fun labelOf(pkg: String): String = try {
         packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()

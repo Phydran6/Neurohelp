@@ -67,6 +67,9 @@ class DeviceBackupVault implements BackupVault {
 
   static const String folderName = 'Sicherungen';
 
+  /// Zählt die Entwürfe dieses Laufs, siehe [write].
+  static int _draftCounter = 0;
+
   Future<Directory> _folder() async {
     final documents = await getApplicationDocumentsDirectory();
     final folder = Directory(p.join(documents.path, folderName));
@@ -105,7 +108,17 @@ class DeviceBackupVault implements BackupVault {
     final folder = await _folder();
     final file = File(p.join(folder.path, fileName));
 
-    await file.writeAsBytes(bytes, flush: true);
+    // Erst daneben schreiben, dann umbenennen. Bricht das Schreiben ab –
+    // Akku leer, Speicher voll –, liegt die alte Sicherung noch heil da.
+    // Eigener Name je Vorgang, damit zwei gleichzeitige sich nicht mischen.
+    final draft = File('${file.path}.${_draftCounter++}.neu');
+    try {
+      await draft.writeAsBytes(bytes, flush: true);
+      await draft.rename(file.path);
+    } on FileSystemException {
+      if (draft.existsSync()) await draft.delete();
+      rethrow;
+    }
     final stat = await file.stat();
 
     return StoredBackup(
@@ -120,9 +133,10 @@ class DeviceBackupVault implements BackupVault {
 
   @override
   Future<void> clear() async {
+    // Der ganze Ordner: Ein Absturz mitten im Schreiben kann einen Entwurf
+    // liegen gelassen haben, und auch darin stünde die Historie.
     final folder = await _folder();
-    final file = File(p.join(folder.path, fileName));
-    if (file.existsSync()) await file.delete();
+    await folder.delete(recursive: true);
   }
 }
 

@@ -6,7 +6,7 @@ name: Release
 #   - von Hand: Tag im Format v1.2.3 pushen
 #       git tag v0.1.0 && git push origin v0.1.0
 #
-# Ergebnis: signiertes AAB + APK, iOS-IPA (falls Secrets gesetzt),
+# Ergebnis: signiertes AAB + zwei APKs, iOS-IPA (falls Secrets gesetzt),
 # GitHub-Release mit den Changelog-Notizen zur Version. Danach startet
 # deploy.yml (Play, App Store).
 
@@ -44,11 +44,17 @@ jobs:
 
       - name: Version bestimmen
         id: v
+        env:
+          # Über die Umgebung, nicht direkt ins Skript: Sonst würde eine
+          # Eingabe wie `$(…)` ausgeführt statt gelesen.
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ -n "${{ github.event.inputs.version }}" ]; then
-            version="${{ github.event.inputs.version }}"
-          else
-            version="${GITHUB_REF_NAME#v}"
+          version="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
+          # Der Wert landet in allen folgenden Skripten. Was nicht nach einer
+          # Version aussieht, kommt hier nicht vorbei.
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Das ist keine Version: erwartet wird z.B. 0.3.4 oder 0.1.0-alpha.4."
+            exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
@@ -64,7 +70,13 @@ jobs:
           echo "Android: $version / iOS: ${version%%-*}"
 
       - name: Release Notes aus CHANGELOG extrahieren
-        run: bash scripts/extract_changelog.sh "${{ steps.v.outputs.version }}" > RELEASE_NOTES.md
+        run: |
+          bash scripts/extract_changelog.sh "${{ steps.v.outputs.version }}" > RELEASE_NOTES.md
+          # Welche Android-Datei, und was tun, wenn Play Protect sperrt. Steht
+          # hinter einer Marke: Die App zeigt beim Update nur den Teil davor
+          # (SelfUpdate.kt), die Anleitung braucht dort niemand.
+          printf '\n' >> RELEASE_NOTES.md
+          cat scripts/release_notes_android.md >> RELEASE_NOTES.md
 
       - uses: actions/upload-artifact@v7
         with:
@@ -132,9 +144,46 @@ jobs:
             --dart-define=APP_VERSION="${{ needs.prepare.outputs.version }}" \
             --dart-define=APP_BUILD_NUMBER="${{ needs.prepare.outputs.build_number }}"
 
-      # Die APK fuer GitHub darf sich selbst aktualisieren, das AAB fuer
-      # Play nicht (siehe android/app/build.gradle.kts, docs/UPDATES.md).
-      - name: APK bauen
+      - name: AAB ablegen
+        run: |
+          # Sprechende Namen: Man soll am Dateinamen sehen, was man geladen
+          # hat - Programm, Version und wofuer es gedacht ist.
+          mkdir -p release
+          cp build/app/outputs/bundle/release/app-release.aab \
+             "release/Neurohelp-${{ needs.prepare.outputs.version }}-android-playstore.aab"
+
+      # Zwei APKs fuer GitHub, beide mit Selbst-Update (das AAB fuer Play
+      # nicht, siehe android/app/build.gradle.kts, docs/UPDATES.md).
+      #
+      # Die Standard-APK kommt ohne "Aufgaben aus anderen Apps": Den
+      # Benachrichtigungs-Zugriff dafuer sperrt Play Protect bei jeder
+      # Installation aus dem Browser (docs/APP-EINGANG.md). Wer das Feature
+      # will, nimmt die zweite APK. Die Namen muessen zu SelfUpdate.kt passen,
+      # der Updater laedt immer dieselbe Variante nach.
+      - name: APK bauen (Standard)
+        env:
+          OPENROUTER_SHARED_KEY: ${{ secrets.OPENROUTER_SHARED_KEY }}
+          NEUROHELP_SELF_UPDATE: "true"
+          NEUROHELP_APP_INPUT: "false"
+        run: |
+          flutter build apk --release \
+            --build-name="${{ needs.prepare.outputs.version }}" \
+            --build-number="${{ needs.prepare.outputs.build_number }}" \
+            --dart-define=FLAVOR=prod \
+            --dart-define=OPENROUTER_SHARED_KEY="$OPENROUTER_SHARED_KEY" \
+            --dart-define=APP_VERSION="${{ needs.prepare.outputs.version }}" \
+            --dart-define=APP_BUILD_NUMBER="${{ needs.prepare.outputs.build_number }}"
+          bash tool/ci/check_app_input.sh without build/app/outputs/flutter-apk/app-release.apk
+
+          v="${{ needs.prepare.outputs.version }}"
+          cp build/app/outputs/flutter-apk/app-release.apk "release/Neurohelp-${v}-android.apk"
+          # Dieselbe APK noch einmal unter festem Namen. So zeigt
+          # .../releases/latest/download/Neurohelp-android.apk immer auf die
+          # neueste Version – fuer alle, die einen Link weitergeben wollen,
+          # der nicht veraltet.
+          cp build/app/outputs/flutter-apk/app-release.apk "release/Neurohelp-android.apk"
+
+      - name: APK bauen (mit App-Eingang)
         env:
           OPENROUTER_SHARED_KEY: ${{ secrets.OPENROUTER_SHARED_KEY }}
           NEUROHELP_SELF_UPDATE: "true"
@@ -146,23 +195,13 @@ jobs:
             --dart-define=OPENROUTER_SHARED_KEY="$OPENROUTER_SHARED_KEY" \
             --dart-define=APP_VERSION="${{ needs.prepare.outputs.version }}" \
             --dart-define=APP_BUILD_NUMBER="${{ needs.prepare.outputs.build_number }}"
+          bash tool/ci/check_app_input.sh with build/app/outputs/flutter-apk/app-release.apk
 
-      - name: Artefakte benennen
-        run: |
-          # Sprechende Namen: Man soll am Dateinamen sehen, was man geladen
-          # hat - Programm, Version und wofuer es gedacht ist.
           v="${{ needs.prepare.outputs.version }}"
-          mkdir -p release
           cp build/app/outputs/flutter-apk/app-release.apk \
-             "release/Neurohelp-${v}-android.apk"
-          cp build/app/outputs/bundle/release/app-release.aab \
-             "release/Neurohelp-${v}-android-playstore.aab"
-          # Dieselbe APK noch einmal unter festem Namen. So zeigt
-          # .../releases/latest/download/Neurohelp-android.apk immer auf die
-          # neueste Version – fuer die README und fuer alle, die einen Link
-          # weitergeben wollen, der nicht veraltet.
+             "release/Neurohelp-${v}-android-mit-app-eingang.apk"
           cp build/app/outputs/flutter-apk/app-release.apk \
-             "release/Neurohelp-android.apk"
+             "release/Neurohelp-android-mit-app-eingang.apk"
           ls -lh release
 
       - uses: actions/upload-artifact@v7
@@ -288,14 +327,19 @@ jobs:
   publish:
     name: GitHub Release veröffentlichen
     runs-on: ubuntu-latest
-    needs: [prepare, android, ios]
-    # Android muss stehen. iOS darf fehlen - ohne Apple-Zugang wird dort nur
-    # unsigniert gebaut, das soll das Release nicht blockieren.
-    if: always() && needs.android.result == 'success'
+    # Bewusst ohne ios: Mac-Rechner sind knapp, darauf wartet Android nicht.
+    # Das IPA kommt über attach-ios nach.
+    needs: [prepare, android]
     steps:
       - uses: actions/download-artifact@v8
         with:
-          path: artifacts
+          name: release-notes
+          path: artifacts/release-notes
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-release
+          path: artifacts/android-release
 
       - uses: softprops/action-gh-release@v3
         with:
@@ -313,15 +357,12 @@ jobs:
           files: |
             artifacts/android-release/*.apk
             artifacts/android-release/*.aab
-            artifacts/ios-release/*.ipa
 
-      # Startet auto-release.yml diesen Ablauf, läuft er unter GITHUB_TOKEN.
-      # Auf solche Läufe startet GitHub keine weiteren Workflows – auch nicht
-      # deploy.yml über workflow_run. Ein workflow_dispatch ist die
-      # Ausnahme. Bei einem Tag von Hand greift workflow_run wie gewohnt,
-      # dann bleibt dieser Schritt aus, damit nichts doppelt hochgeladen wird.
+      # Ausdrücklich starten statt über workflow_run in deploy.yml: Das würde
+      # erst feuern, wenn auch der iOS-Build hier fertig ist, und nach einem
+      # automatischen Release gar nicht (Läufe unter GITHUB_TOKEN lösen
+      # nichts aus, workflow_dispatch ist die Ausnahme).
       - name: Deploy anstoßen
-        if: github.triggering_actor == 'github-actions[bot]'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -329,3 +370,26 @@ jobs:
           gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" \
             --ref "v$VERSION" -f target=both
           echo "Deploy für v$VERSION angestoßen." >> "$GITHUB_STEP_SUMMARY"
+
+  attach-ios:
+    name: IPA ans Release hängen
+    runs-on: ubuntu-latest
+    needs: [prepare, ios, publish]
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ios-release
+          path: artifacts
+
+      - name: IPA hochladen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          shopt -s nullglob
+          files=(artifacts/*.ipa artifacts/ios-release/*.ipa)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::notice::Kein IPA gebaut – nichts anzuhängen."
+            exit 0
+          fi
+          gh release upload "v$VERSION" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"

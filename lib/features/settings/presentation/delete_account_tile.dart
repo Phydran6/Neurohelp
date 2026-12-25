@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/account/account_repository.dart';
 import '../../../core/di/app_services.dart';
+import '../../../shared/widgets/second_factor.dart';
 
 /// „Alles weg" – an beiden Wegen durch die Einstellungen dieselbe Zeile.
 ///
@@ -90,7 +91,10 @@ class DeleteAccountTile extends StatelessWidget {
 
     await onRun(() async {
       final services = AppScope.of(context);
-      final emailed = await services.account.deleteAccount();
+      final emailed = await withSecondFactor(
+        context,
+        services.account.deleteAccount,
+      );
 
       // Erst wenn das Backend wirklich gelöscht hat, wird das Gerät geräumt.
       await services.wipeLocalData();

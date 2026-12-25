@@ -47,13 +47,25 @@
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules">
+        <!--
+            configChanges: Alles, was Flutter selbst verarbeiten kann.
+
+            Fehlt hier eine Art von Aenderung, baut Android die Activity neu
+            auf. Fuer Flutter heisst das: neue Engine, `main()` laeuft ein
+            zweites Mal, und alles, was gerade auf dem Bildschirm war, ist
+            weg. Der Flutter-Standard laesst unter anderem fett gedruckte
+            Schrift (fontWeightAdjustment, eine Bedienungshilfe) und
+            Eingabegeraete (touchscreen, navigation) aus. Im Emulator hat ein
+            solcher Neuaufbau mitten im Start die App 30 Sekunden haengen
+            lassen, bis der Fehlerbildschirm kam.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""
             android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode|touchscreen|navigation|mcc|mnc|colorMode|fontWeightAdjustment|grammaticalGender"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize">
             <!-- Specifies an Android theme to apply to this Activity as soon as

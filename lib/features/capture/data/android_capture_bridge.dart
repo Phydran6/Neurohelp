@@ -14,6 +14,9 @@ class AndroidCaptureBridge implements CaptureBridge {
   Future<CaptureStatus> status() async {
     final map = await _invoke<Map<Object?, Object?>>('status');
     if (map == null) return CaptureStatus.unsupported;
+    // Die Standard-APK von GitHub bringt den Benachrichtigungs-Zugriff nicht
+    // mit (docs/APP-EINGANG.md). Ältere Builds schicken den Schlüssel nicht.
+    if (map['available'] == false) return CaptureStatus.unsupported;
     return CaptureStatus(
       supported: true,
       enabled: map['enabled'] == true,
@@ -80,6 +83,24 @@ class AndroidCaptureBridge implements CaptureBridge {
   @override
   Future<void> remove(List<String> ids) =>
       _invoke<void>('remove', {'ids': ids});
+
+  @override
+  Future<CaptureApp?> launchableApp(String packageName) async {
+    final label = await _invoke<String>('launchableLabel', {
+      'package': packageName,
+    });
+    return label == null
+        ? null
+        : CaptureApp(packageName: packageName, label: label);
+  }
+
+  @override
+  Future<bool> openSource(CaptureSource source) async =>
+      await _invoke<bool>('openSource', {
+        'package': source.app.packageName,
+        'id': source.notificationId,
+      }) ??
+      false;
 
   @override
   Future<void> wipe() => _invoke<void>('wipe');

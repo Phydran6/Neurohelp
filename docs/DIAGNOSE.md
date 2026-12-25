@@ -20,7 +20,13 @@ nirgends an. Seitdem schreibt die App selbst mit.
   Thread-Stacks), wenig Speicher, vom User beendet …
 
 **Keine Inhalte.** `AppLogger` bekommt nach der Projektregel nur technische
-Meldungen. Fehlertexte sind auf 2000 Zeichen gekürzt, Stacks auf 20 Zeilen.
+Meldungen. Fehlertexte schreiben aber andere: sqflite hängt bei einem Fehler
+die gespeicherten Werte an, eine Adresse kann ein Token tragen. Deshalb läuft
+jeder Text aus Dart erst durch `lib/core/logging/log_redaction.dart`. Das nimmt
+Datenbank-Werte, zitierte Textstellen, Token, Schlüssel, Telefonnummern in
+`tel:`-Adressen und Mail-Adressen heraus. Danach sind Fehlertexte auf 2000
+Zeichen gekürzt, Stacks auf 20 Zeilen. Fehler aus dem nativen Teil laufen nicht
+durch diesen Filter.
 
 ## Wo es liegt
 

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neurohelp/core/backup/backup_vault.dart';
 
 /// Prüft das Android-Manifest.
 ///
@@ -40,6 +41,44 @@ void main() {
       expect(content, contains('android.intent.category.BROWSABLE'));
     });
 
+    test('baut die Activity bei keiner Einstellungsänderung neu auf', () {
+      final content = manifest.readAsStringSync();
+      final match = RegExp(
+        r'android:configChanges="([^"]+)"',
+      ).firstMatch(content);
+      expect(match, isNotNull);
+      final handled = match!.group(1)!.split('|').toSet();
+
+      // Fehlt eine davon, startet Android die Activity neu, und Flutter
+      // startet die ganze App ein zweites Mal – mitten im Start hing sie
+      // danach bis zum Fehlerbildschirm. Fett gedruckte Schrift ist eine
+      // Bedienungshilfe; wer sie umschaltet, verlor bisher alles, was gerade
+      // offen war.
+      expect(
+        handled,
+        containsAll(<String>[
+          'orientation',
+          'keyboardHidden',
+          'keyboard',
+          'screenSize',
+          'smallestScreenSize',
+          'locale',
+          'layoutDirection',
+          'fontScale',
+          'screenLayout',
+          'density',
+          'uiMode',
+          'touchscreen',
+          'navigation',
+          'mcc',
+          'mnc',
+          'colorMode',
+          'fontWeightAdjustment',
+          'grammaticalGender',
+        ]),
+      );
+    });
+
     test('das Selbst-Update steckt nicht im Haupt-Manifest', () {
       final content = manifest.readAsStringSync();
 
@@ -77,6 +116,52 @@ void main() {
           'BIND_NOTIFICATION_LISTENER_SERVICE"',
         ),
       );
+    });
+
+    test('die Standard-APK kann den Benachrichtigungs-Leser abwerfen', () {
+      // Play Protect sperrt jede App mit Benachrichtigungs-Zugriff, die aus
+      // dem Browser installiert wird – ohne „Trotzdem installieren“. Die
+      // Standard-APK für GitHub nimmt den Dienst deshalb über dieses
+      // Zusatz-Manifest heraus (NEUROHELP_APP_INPUT=false). Stimmt der Name
+      // nicht mit dem im Haupt-Manifest überein, entfernt es nichts.
+      final content = manifest.readAsStringSync();
+      expect(
+        content,
+        contains('android:name=".capture.CaptureListenerService"'),
+      );
+
+      final without = File(
+        'android/app/src/withoutAppInput/AndroidManifest.xml',
+      ).readAsStringSync();
+      expect(
+        without,
+        contains(
+          'android:name="will.neurohelp.help.capture.CaptureListenerService"',
+        ),
+      );
+      expect(without, contains('tools:node="remove"'));
+
+      final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+      expect(gradle, contains('src/withoutAppInput/AndroidManifest.xml'));
+    });
+
+    test('Release und Updater nennen die zwei APKs gleich', () {
+      // Der Updater lädt immer die Variante, die installiert ist. Heißt die
+      // Datei im Release anders, findet er keine – oder die falsche.
+      final release = File('.github/workflows/release.yml').readAsStringSync();
+      final updater = File(
+        'android/app/src/main/kotlin/will/neurohelp/help/update/SelfUpdate.kt',
+      ).readAsStringSync();
+
+      expect(updater, contains('APP_INPUT_SUFFIX = "mit-app-eingang"'));
+      expect(release, contains(r'Neurohelp-${v}-android-mit-app-eingang.apk'));
+      expect(release, contains(r'Neurohelp-${v}-android.apk'));
+      expect(release, contains('NEUROHELP_APP_INPUT: "false"'));
+
+      // Die Anleitung unter den Release-Notizen bleibt aus der App draußen.
+      final notes = File('scripts/release_notes_android.md').readAsStringSync();
+      expect(updater, contains('NOTES_END = "<!-- android-dateien -->"'));
+      expect(notes, startsWith('<!-- android-dateien -->'));
     });
 
     test('fragt keine Berechtigungen, die die App nicht braucht', () {
@@ -130,8 +215,18 @@ void main() {
 
         expect(
           content,
-          contains('<include domain="file" path="Sicherungen/" />'),
-          reason: 'Muss zu DeviceBackupVault.folderName passen.',
+          contains(
+            '<include domain="root" '
+            'path="app_flutter/${DeviceBackupVault.folderName}/" />',
+          ),
+          reason:
+              'path_provider legt den Dokumentenordner auf Android nach '
+              'app_flutter/, nicht nach files/.',
+        );
+        expect(
+          content,
+          isNot(contains('domain="file"')),
+          reason: 'files/ ist der falsche Ort – dort liegt keine Sicherung.',
         );
         expect(
           content,

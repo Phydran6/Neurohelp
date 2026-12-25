@@ -19,6 +19,140 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
   Aufgaben oder Nachrichten, und nichts verlässt das Gerät, solange du es
   nicht selbst teilst
 
+## [0.7.0] - 2026-12-23
+
+### Changed
+
+- **Claude antwortet direkt in Neurohelp: Der Weg mit eigenem Schlüssel steht
+  jetzt vorn.** Adresse und Modell sind schon ausgefüllt, es fehlt nur dein
+  Schlüssel. Voreingestellt ist das neuere, deutlich günstigere Haiku 5.5, und
+  die ungefähren Kosten stehen dabei. Die Claude-App bleibt als Weg ohne
+  Zusatzkosten erhalten. Was du schon eingerichtet hast, bleibt, wie es ist
+
+## [0.6.0] - 2026-12-23
+
+### Added
+
+- **Claude geht jetzt auch ohne API-Schlüssel, mit deinem normalen
+  Claude-Konto.** Neurohelp gibt die fertige Frage an die Claude-App weiter,
+  du kopierst die Antwort und fügst sie wieder ein. Zu finden unter
+  Einstellungen → „Ich weiß, was ich tue" → „Claude oder eigenen KI-Server
+  nutzen". Der Weg mit API-Schlüssel bleibt daneben bestehen
+
+## [0.5.0] - 2026-12-23
+
+### Added
+
+- **Direkt zurück zur Nachricht, aus der eine Aufgabe kam** (Android). Wurde
+  aus einer Benachrichtigung eine Aufgabe, steht beim Zerlegen, bei jedem
+  Schritt und am Ende ein Knopf wie „Gmail öffnen“. Er springt zur Nachricht,
+  auch wenn die Benachrichtigung schon weggewischt ist. Kennt Android den
+  Sprung nicht mehr, etwa nach einem Neustart, öffnet sich die App. Bei
+  Aufgaben, die du schon hast, geht es immer in die App
+
+## [0.4.0] - 2026-12-22
+
+### Added
+
+- **Antwortet die KI nicht, zeigt dir die App auf Wunsch einen Weg.** Unter
+  der Meldung steht dann ein Angebot, ein eigenes KI-Konto zu verbinden.
+  Danach bist du wieder genau da, wo du warst. Du musst das nicht nutzen, und
+  mit „Nicht mehr zeigen“ oder in den Einstellungen ist der Hinweis aus
+
+## [0.3.6] - 2026-12-22
+
+### Security
+
+- **Die App-Sperre greift auch nach einer längeren Pause.** Warst du mehr als
+  fünf Minuten in einer anderen App, fragt Neurohelp noch einmal nach dir.
+  Kurz zur Mail oder zum Telefon und zurück kostet nichts, und was du offen
+  hattest, ist danach noch da
+- **Im App-Umschalter ist der Inhalt verdeckt**, wenn die App-Sperre
+  eingerichtet ist
+
+### Fixed
+
+- **„Alles erledigt“ steht jetzt mittig** und geht nach drei Sekunden von
+  selbst weg. „Zurück“ geht weiterhin sofort
+- Die Hilfe zu „PIN vergessen“ nennt jetzt die Wege, die es wirklich gibt.
+  Bisher versprach sie einen, der nicht funktioniert
+
+## [0.3.5] - 2026-12-21
+
+### Fixed
+
+- **Deine Sicherung kommt auf Android jetzt wirklich bei Google an.** Die App
+  hat zwar von selbst gesichert, Android aber den falschen Ordner genannt.
+  Nach einer Neuinstallation war deshalb nichts zum Zurückholen da. Bei der
+  nächsten Gerätesicherung geht die Datei mit
+- **Zwei-Faktor ist keine Sackgasse mehr.** Wer sich neu angemeldet hatte,
+  konnte sein Passwort nicht ändern und Zwei-Faktor nicht entfernen. Jetzt
+  fragt die App in dem Moment nach dem Code aus deiner Authenticator-App
+- **Die App-Sperre bleibt nach dem Zurückholen einer Sicherung an.** Bisher war
+  sie danach still ausgeschaltet
+- **Das Fenster beim Anruf lässt sich verschieben**, wie es gedacht war
+  (Android)
+- Beim Entsperren hängt die App nicht mehr kurz
+- Eine Sicherung aus einer neueren App oder eine unerwartete Antwort der KI
+  bringt keinen Ablauf mehr zum Stehen
+- Bricht das Sichern mittendrin ab, bleibt die vorige Sicherung heil
+
+### Security
+
+- **PIN durchprobieren bringt nichts mehr.** Die Pause nach fünf
+  Fehlversuchen überlebt jetzt das Schließen der App und wächst langsam bis
+  höchstens eine Viertelstunde. Gelöscht wird nie etwas
+- Ein präparierter Link kann dich nicht mehr in ein fremdes Konto setzen.
+  Links aus Mails gehen nur noch auf dem Gerät, das die Mail angefordert hat.
+  Der Code aus der Mail geht wie immer überall
+- Weitergegebene Dateien (Sicherung, Wiederherstellungs-Codes) bleiben nicht
+  mehr als Kopie im Zwischenspeicher der App liegen
+- Dein KI-Schlüssel geht unverschlüsselt nur noch an echte Adressen im
+  Heimnetz
+- Konto löschen verlangt bei eingerichtetem Zwei-Faktor den Code
+- Die KI hat je Konto eine Obergrenze. Im normalen Gebrauch merkst du davon
+  nichts
+
+## [0.3.4] - 2026-12-20
+
+### Fixed
+
+- **Fett gedruckte Schrift einschalten wirft dich nicht mehr raus**
+  (Android). Bisher hat Android die App bei dieser und ein paar anderen
+  Einstellungen komplett neu gestartet: Was gerade offen war, war weg. Kam
+  das mitten im Start, blieb die App eine halbe Minute hängen, bis die
+  Meldung „Neurohelp kommt gerade nicht in Gang“ kam. Jetzt übernimmt die App
+  die Änderung einfach und bleibt, wo sie war
+
+## [0.3.3] - 2026-12-20
+
+### Changed
+
+- **Zwei APKs für Android.** Die normale APK von GitHub lässt sich wieder
+  ganz einfach installieren. Bisher hat Google Play Protect sie mit „App
+  wurde zum Schutz deines Geräts blockiert“ gesperrt, weil sie
+  Benachrichtigungen anderer Apps lesen darf. Dieses Recht steckt jetzt nur
+  noch in der zweiten APK, der „mit App-Eingang“. Wer „Aufgaben aus anderen
+  Apps“ nutzen will, nimmt die. Für sie muss Play Protect bei der
+  Installation kurz aus. Die Anleitung steht unter dem Release und in der
+  README. Updates holen ab jetzt immer dieselbe Variante, die du
+  installiert hast. Hast du „Aufgaben aus anderen Apps“ schon benutzt und
+  ist es nach dem Update verschwunden, installiere einmal die APK mit
+  App-Eingang darüber. Deine Einträge bleiben erhalten
+
+## [0.3.2] - 2026-12-19
+
+### Fixed
+
+- **Neurohelp startet auf Android wieder.** Seit 0.3.0 ist die App auf jedem
+  Android-Gerät sofort beim Öffnen abgestürzt, ohne ein Wort. Schuld war ein
+  Fehler beim Verkleinern des Release-Builds: Ein Baustein, den die
+  Update-Prüfung braucht, fehlte, und der Absturz kam, bevor die App
+  irgendetwas anzeigen konnte. Auch die Meldung aus 0.3.1 kam deshalb nie an.
+  Weil die alte Version nicht mehr startet, kann sie sich nicht selbst
+  aktualisieren: Wer die APK von GitHub hat, installiert die neue einmal von
+  Hand drüber. Deine Einträge bleiben dabei erhalten
+
 ## [0.3.1] - 2026-12-12
 
 ### Fixed
@@ -734,7 +868,16 @@ Phase 1 der Bau-Reihenfolge: Projekt-Setup Flutter + GitHub Actions
 - Issue- und Pull-Request-Vorlagen, Dependabot für pub, GitHub Actions und Gradle
 - MIT-Lizenz
 
-[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/Phydran6/Neurohelp/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.7.0
+[0.6.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.6.0
+[0.5.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.5.0
+[0.4.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.4.0
+[0.3.6]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.6
+[0.3.5]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.5
+[0.3.4]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.4
+[0.3.3]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.3
+[0.3.2]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.2
 [0.3.1]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.1
 [0.3.0]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.3.0
 [0.2.1]: https://github.com/Phydran6/Neurohelp/releases/tag/v0.2.1

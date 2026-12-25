@@ -51,7 +51,10 @@ echo "  Konto und Repo konnten gelesen werden"
 
 echo "== Was der Token darf =="
 
-code=$(curl -s -o /tmp/match_repo.json -w "%{http_code}" \
+answer=$(mktemp)
+trap 'rm -f "$answer"' EXIT
+
+code=$(curl -s -o "$answer" -w "%{http_code}" \
   -H "Authorization: Bearer $token" \
   -H "Accept: application/vnd.github+json" \
   "https://api.github.com/repos/$owner/$repo")
@@ -59,7 +62,7 @@ code=$(curl -s -o /tmp/match_repo.json -w "%{http_code}" \
 case "$code" in
   200)
     echo "  Der Token sieht das Repository (HTTP 200)."
-    perms=$(tr ',' '\n' < /tmp/match_repo.json | grep -E '"(push|pull)":' | tr -d ' ')
+    perms=$(tr ',' '\n' < "$answer" | grep -E '"(push|pull)":' | tr -d ' ')
     echo "  Rechte: $(echo "$perms" | tr '\n' ' ')"
     if echo "$perms" | grep -q '"push":false'; then
       fail "Der Token darf lesen, aber nicht schreiben. Unter Permissions -> Repository permissions -> Contents auf 'Read and write' stellen."

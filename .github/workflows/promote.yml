@@ -41,13 +41,18 @@ on:
         description: "iOS: Build-Nummer. Leer lassen – Apple wird nach der nächsten freien gefragt"
         required: false
 
+# Nur lesen. Mehr braucht hier kein Schritt, und eine unterwanderte Action
+# könnte sonst mit dem Token ins Repository schreiben.
+permissions:
+  contents: read
+
 jobs:
   android:
     name: Google Play
     runs-on: ubuntu-latest
     if: inputs.target == 'android'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Play-Secrets vorhanden?
         env:
@@ -95,7 +100,7 @@ jobs:
     # steht dann in der Mail von Apple.
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: iOS-SDK aktuell genug?
         run: bash scripts/check_ios_sdk.sh
@@ -116,6 +121,10 @@ jobs:
             # Wie in release.yml: Apple nimmt kein `-alpha.N`.
             version="${version%%-*}"
             echo "Version aus der pubspec.yaml: $version"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Das ist keine Version für den App Store: erwartet wird z.B. 0.3.4."
+            exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
@@ -174,10 +183,11 @@ jobs:
           REVIEW_DEMO_USER: ${{ secrets.REVIEW_DEMO_USER }}
           REVIEW_DEMO_PASSWORD: ${{ secrets.REVIEW_DEMO_PASSWORD }}
           OPENROUTER_SHARED_KEY: ${{ secrets.OPENROUTER_SHARED_KEY }}
+          BUILD_NUMBER: ${{ inputs.build_number }}
         run: |
           gem install fastlane --no-document
           args=(version:"${{ steps.v.outputs.version }}")
-          if [ -n "${{ inputs.build_number }}" ]; then
-            args+=(build_number:"${{ inputs.build_number }}")
+          if [ -n "$BUILD_NUMBER" ]; then
+            args+=(build_number:"$BUILD_NUMBER")
           fi
           bash scripts/run_fastlane.sh release_store "${args[@]}"

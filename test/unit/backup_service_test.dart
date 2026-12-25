@@ -219,4 +219,47 @@ void main() {
       },
     );
   });
+
+  test('Ersetzen schaltet die App-Sperre nicht ab', () async {
+    await seedEntry('Umzug');
+    final document = await backup.create();
+    await services.settings.setLockMethod(LockMethod.pin);
+
+    await backup.restore(document);
+    await services.settings.load();
+
+    expect(services.settings.current.isLocked, isTrue);
+  });
+
+  test('unbekannte Werte aus einer neueren App bleiben lesbar', () async {
+    final entry = await seedEntry('Umzug');
+    final call = await services.calls.create(category: 'Arzt');
+    final message = await services.messages.create(subject: 'Hallo');
+    final appointment = await services.appointments.create('Zahnarzt');
+
+    final document = await backup.create();
+    void change(String table, String column) {
+      for (final row in document.tables[table]!) {
+        row[column] = 'aus_der_zukunft';
+      }
+    }
+
+    change(DbSchema.tableEntries, 'status');
+    change(DbSchema.tableEntries, 'feature');
+    change(DbSchema.tableCalls, 'outcome');
+    change(DbSchema.tableMessages, 'state');
+    change(DbSchema.tableMessages, 'channel');
+    change(DbSchema.tableAppointments, 'route');
+    change(DbSchema.tableAppointments, 'notified_phases');
+    await backup.restore(document);
+
+    expect(await services.history.recentEntries(), hasLength(4));
+    expect((await services.history.entryById(entry.id))!.title, 'Umzug');
+    expect((await services.calls.byId(call.id))!.category, 'Arzt');
+    expect((await services.messages.byId(message.id))!.subject, 'Hallo');
+    expect(
+      (await services.appointments.byId(appointment.id))!.notifiedPhases,
+      isEmpty,
+    );
+  });
 }

@@ -25,4 +25,9 @@ class RecordingFileSaver implements FileSaver {
     String? subject,
     Rect? origin,
   }) async {}
+
+  @override
+  Future<void> clearLeftovers({
+    Duration olderThan = ShareFileSaver.gracePeriod,
+  }) async {}
 }

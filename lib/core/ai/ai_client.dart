@@ -65,12 +65,31 @@ abstract interface class AiClient {
 
 /// Die KI ist gerade nicht nutzbar – kein Fehler des Users.
 class AiUnavailableException implements Exception {
-  const AiUnavailableException(this.reason);
+  const AiUnavailableException(this.reason, {this.accessHelps = true});
 
   final String reason;
 
+  /// Ob ein eigener KI-Zugang daran etwas ändern könnte.
+  ///
+  /// Ist der Text zu lang, hilft kein anderes Konto – dann wäre das Angebot,
+  /// eins einzurichten, eine falsche Fährte.
+  final bool accessHelps;
+
   @override
   String toString() => 'AiUnavailableException: $reason';
+}
+
+/// Der User hat die Anfrage selbst abgebrochen.
+///
+/// Eigener Typ, damit die Schicht darüber **nicht** eine Stufe tiefer geht:
+/// Wer „doch nicht" sagt, will seinen Text auch nicht bei einem anderen
+/// Anbieter haben. Für die Abläufe ist es eine gewöhnliche Unverfügbarkeit.
+class AiCancelledException extends AiUnavailableException {
+  const AiCancelledException()
+    : super(
+        'Alles klar, dann ohne. Mach einfach selbst weiter.',
+        accessHelps: false,
+      );
 }
 
 /// Ersatz-Implementierung für den KI-losen Betrieb.

@@ -18,7 +18,26 @@ env:
   # der lokalen Version und mit promote.yml / store-screenshots.yml.
   FLUTTER_VERSION: "3.44.9"
 
+# Nur lesen. Mehr braucht hier kein Schritt, und eine unterwanderte Action
+# könnte sonst mit dem Token ins Repository schreiben.
+permissions:
+  contents: read
+
 jobs:
+  backend:
+    name: Backend-Funktionen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Über npx statt über eine weitere fremde Action. Version fest, damit
+      # ein neues Deno nicht von selbst den Lauf umwirft.
+      - name: Typen prüfen und testen
+        working-directory: supabase/functions
+        run: |
+          npx --yes deno@2.9.9 check --no-lock ai-proxy/index.ts delete-account/index.ts
+          npx --yes deno@2.9.9 test --no-lock .
+
   analyze:
     name: Format, Analyze & Test
     runs-on: ubuntu-latest
@@ -95,10 +114,87 @@ jobs:
           fi
           exit "$code"
 
+      # Gegenprobe zum Release-Build unten: Ohne Schalter bleibt
+      # „Aufgaben aus anderen Apps“ drin (Debug, AAB, APK mit App-Eingang).
+      - name: Mit Benachrichtigungs-Zugriff?
+        run: bash tool/ci/check_app_input.sh with build/app/outputs/flutter-apk/app-debug.apk
+
       - uses: actions/upload-artifact@v7
         with:
           name: neurohelp-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7
+
+  start-android:
+    name: Release-Build startet (Android-Emulator)
+    # Baut die APK so wie fuer GitHub und Play (Release, R8, Selbst-Update)
+    # und startet sie auf einem Emulator. Anlass: 0.3.0 und 0.3.1 stuerzten
+    # beim Start sofort ab, und kein anderer Schritt hat das gesehen – der
+    # Debug-Build oben laeuft ohne R8.
+    runs-on: ubuntu-latest
+    needs: analyze
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - run: flutter pub get
+      - run: bash scripts/ensure_platforms.sh
+      - run: flutter pub get
+
+      # Nur x86_64, passend zum Emulator. R8 und die Manifeste sind dieselben
+      # wie bei der Standard-APK in release.yml; ohne key.properties signiert
+      # Gradle mit dem Debug-Schluessel.
+      - name: Release-APK bauen
+        env:
+          NEUROHELP_SELF_UPDATE: "true"
+          NEUROHELP_APP_INPUT: "false"
+        run: |
+          set +e
+          flutter build apk --release --target-platform android-x64 \
+            --dart-define=FLAVOR=prod 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            echo "::error::$(tail -c 3000 build.log | sed -z 's/\n/%0A/g')"
+          fi
+          exit "$code"
+
+      # Die Standard-APK darf den Benachrichtigungs-Zugriff nicht anfordern,
+      # sonst sperrt Play Protect die Installation (docs/APP-EINGANG.md).
+      - name: Ohne Benachrichtigungs-Zugriff?
+        run: bash tool/ci/check_app_input.sh without build/app/outputs/flutter-apk/app-release.apk
+
+      - name: KVM freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Auf dem Emulator starten
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: OUT=start-check bash tool/ci/android_start_check.sh release build/app/outputs/flutter-apk/app-release.apk
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-start-check
+          path: start-check
           retention-days: 7
 
   build-ios:
@@ -108,6 +204,10 @@ jobs:
     # iOS-27-SDK an (ITMS-90725). scripts/check_ios_sdk.sh prueft das.
     runs-on: xcode-27
     needs: analyze
+    # Nicht nach dem Merge auf main: Diese Rechner sind knapp, und das
+    # Release wartet auf diesen Ablauf. Im Pull Request ist iOS schon
+    # geprüft, und deploy.yml baut es ohnehin noch einmal.
+    if: github.event_name != 'push'
     steps:
       - uses: actions/checkout@v7
 

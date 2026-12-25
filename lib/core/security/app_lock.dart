@@ -1,4 +1,5 @@
 import 'recovery_codes.dart';
+import 'unlock_attempts.dart';
 
 /// Ergebnis eines Entsperrversuchs.
 enum UnlockResult {
@@ -38,10 +39,18 @@ abstract interface class AppLock {
   Future<void> setPin(String pin);
 
   /// Entfernt die PIN. Nur zulässig, wenn die App-Sperre abgeschaltet wird.
+  ///
+  /// Die gezählten Fehlversuche gehen mit weg – sie gehören zu dieser PIN.
   Future<void> clearPin();
 
   /// Ob überhaupt eine PIN hinterlegt ist.
   Future<bool> get hasPin;
+
+  /// Die bisherigen Fehlversuche – auch die aus einem früheren App-Start.
+  Future<UnlockAttempts> readAttempts();
+
+  /// Merkt sich den Stand der Fehlversuche über das Schließen der App hinaus.
+  Future<void> saveAttempts(UnlockAttempts attempts);
 
   /// Hinterlegt einen frischen Satz Wiederherstellungs-Codes.
   ///

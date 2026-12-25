@@ -17,6 +17,11 @@ on:
         required: true
         default: "iPhone 17 Pro Max"
 
+# Nur lesen. Mehr braucht hier kein Schritt, und eine unterwanderte Action
+# könnte sonst mit dem Token ins Repository schreiben.
+permissions:
+  contents: read
+
 jobs:
   screenshots:
     name: Auf dem Simulator aufnehmen

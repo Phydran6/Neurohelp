@@ -16,11 +16,13 @@ import '../../help/presentation/help_page.dart';
 import '../../history/presentation/history_page.dart';
 import '../../security/presentation/mfa_setup_page.dart';
 import '../../security/presentation/recovery_codes_page.dart';
+import 'ai_access_page.dart';
 import 'ai_endpoint_page.dart';
 import 'change_password_tile.dart';
 import 'delete_account_tile.dart';
 import 'settings_page.dart';
 import '../../../shared/widgets/phone_features_section.dart';
+import '../../../shared/widgets/second_factor.dart';
 import '../../update/presentation/update_settings_section.dart';
 
 /// Die Einstellungen für alle, die wissen, was sie tun (Konzept,
@@ -348,7 +350,7 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
 
   Future<void> _removeMfa() async {
     await _run(() async {
-      await AppScope.of(context).account.removeMfa();
+      await withSecondFactor(context, AppScope.of(context).account.removeMfa);
       if (!mounted) return;
       setState(() {
         _hasMfa = false;
@@ -560,6 +562,11 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
       ),
       const SizedBox(height: 16),
       _aiOrderNote(theme),
+      const SizedBox(height: 8),
+      AiAccessHintSwitch(
+        value: _settings.aiAccessHint,
+        onChanged: (updated) => setState(() => _settings = updated),
+      ),
     ],
   ];
 
@@ -576,12 +583,12 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
       key: const Key('settings_custom_ai'),
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.dns_outlined),
-      title: const Text('Eigenen KI-Server eintragen'),
+      title: const Text('Claude oder eigenen KI-Server nutzen'),
       subtitle: Text(
         endpoint == null
-            ? 'OpenWebUI, Ollama, LM Studio – oder ein Schlüssel von OpenAI '
-                  'bzw. Anthropic. Die Anfragen gehen dann direkt dorthin.'
-            : 'Verbunden: ${endpoint.label} (${endpoint.keyHint})',
+            ? 'Claude direkt in der App, mit eigenem Schlüssel. Oder '
+                  'OpenAI, OpenWebUI, Ollama, LM Studio, die Claude-App.'
+            : 'Verbunden: ${endpoint.summary}',
       ),
       isThreeLine: true,
       onTap: () async {
@@ -599,7 +606,7 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
   /// wissen, welcher gefragt wird – und warum trotzdem nie eine
   /// Fehlermeldung kommt.
   Widget _aiOrderNote(ThemeData theme) => Text(
-    'Reihenfolge: eigener Server, dann dein OpenRouter-Zugang'
+    'Reihenfolge: was du hier selbst eingetragen hast, dann dein OpenRouter-Zugang'
     '${(AppConfig.instanceOrNull?.hasSharedAiKey ?? false) ? ', dann der fertige Zugang der App' : ''}'
     ', dann unsere gehostete KI. Fällt eine Stufe aus, geht es still eine '
     'tiefer – es fällt nie etwas aus, es wird höchstens einfacher.',
@@ -819,8 +826,8 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
     Text('App-Sperre', style: theme.textTheme.titleMedium),
     const SizedBox(height: 8),
     Text(
-      'Einmal beim Öffnen, danach ist alles frei nutzbar. Eine Hürde, nicht '
-      'sieben.',
+      'Einmal beim Öffnen, danach ist alles frei nutzbar. Nach mehr als fünf '
+      'Minuten in einer anderen App fragt sie noch einmal.',
       style: theme.textTheme.bodyMedium?.copyWith(
         color: theme.colorScheme.onSurfaceVariant,
       ),
@@ -913,8 +920,9 @@ class _ExpertSettingsPageState extends State<ExpertSettingsPage> {
           ),
           subtitle: Text(
             _hasMfa
-                ? 'Eingerichtet. Beim Anmelden auf einem neuen Gerät wird '
-                      'zusätzlich der Code aus deiner App gefragt.'
+                ? 'Eingerichtet. Passwort ändern, Konto löschen und das '
+                      'Entfernen hier gehen nach einer neuen Anmeldung nur '
+                      'mit dem Code aus deiner App.'
                 : 'Freiwillig. Schützt dein Konto, falls dein Passwort '
                       'irgendwo auftaucht.',
           ),

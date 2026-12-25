@@ -23,7 +23,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import kotlin.math.abs
 
 /**
  * Die Anrufbegleitung auf Android (Konzept, Abschnitt 8a): ein kleines
@@ -286,23 +285,31 @@ object CallOverlay {
         // Verschieben ueber die Kopfzeile.
         var startY = 0
         var touchY = 0f
-        var moved = false
         header.setOnTouchListener { _, event ->
             val lp = params ?: return@setOnTouchListener false
             when (event.action) {
+                // `true` schon hier: Wer das Aufsetzen des Fingers nicht
+                // annimmt, bekommt von Android die Bewegung danach nie zu
+                // sehen. Die Knoepfe in der Kopfzeile stoert das nicht, sie
+                // sind als eigene Views vorher dran.
                 MotionEvent.ACTION_DOWN -> {
                     startY = lp.y
                     touchY = event.rawY
-                    moved = false
+                    true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dy = (event.rawY - touchY).toInt()
-                    if (abs(dy) > dp(context, 4)) moved = true
-                    lp.y = (startY + dy).coerceAtLeast(0)
+                    // Unten begrenzt: Das Fenster darf ueber den Rand
+                    // hinaus (FLAG_LAYOUT_NO_LIMITS) und waere sonst weg.
+                    val lowest = context.resources.displayMetrics.heightPixels -
+                        dp(context, 96)
+                    val wanted = startY + (event.rawY - touchY).toInt()
+                    lp.y = wanted.coerceIn(0, lowest.coerceAtLeast(0))
                     update(context, lp)
+                    true
                 }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> true
+                else -> false
             }
-            moved
         }
 
         return card

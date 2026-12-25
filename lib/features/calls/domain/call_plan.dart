@@ -1,3 +1,5 @@
+import '../../../core/db/enum_text.dart';
+
 /// Wie der Anruf ausgegangen ist.
 ///
 /// Die Nachbereitung ist bewusst **minimal**: eine Frage, zwei Antworten
@@ -122,8 +124,10 @@ class CallPlan {
           ? const []
           : rawPoints.split('\n').where((line) => line.isNotEmpty).toList(),
       note: row['note'] as String?,
-      outcome: CallOutcome.values.firstWhere(
-        (value) => value.name == row['outcome'],
+      outcome: enumByName(
+        CallOutcome.values,
+        row['outcome'],
+        fallback: CallOutcome.open,
       ),
       createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at']! as int),
       calledAt: row['called_at'] == null

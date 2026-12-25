@@ -6,6 +6,7 @@ import '../../../core/account/account_repository.dart';
 import '../../../core/ai/ai_client.dart';
 import '../../../core/di/app_services.dart';
 import '../../../core/settings/app_settings.dart';
+import '../../../shared/widgets/second_factor.dart';
 import '../../../shared/widgets/big_action_button.dart';
 import '../../../shared/widgets/error_details.dart';
 import '../../../shared/widgets/text_context_menu.dart';
@@ -291,10 +292,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
   });
 
   Future<void> _resetPassword() => _guard(() async {
-    await AppScope.of(context).account.resetPassword(
-      email: _email.text,
-      code: _code.text,
-      newPassword: _newPassword.text,
+    final account = AppScope.of(context).account;
+    final newPassword = _newPassword.text;
+    await withSecondFactor(
+      context,
+      () => account.resetPassword(
+        email: _email.text,
+        code: _code.text,
+        newPassword: newPassword,
+      ),
+      // Der Code aus der Mail ist beim zweiten Anlauf schon verbraucht, die
+      // Sitzung steht aber.
+      retry: () => account.changePassword(newPassword),
     );
     if (!mounted) return;
 
@@ -333,7 +342,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
   });
 
   Future<void> _resetPasswordByLink() => _guard(() async {
-    await AppScope.of(context).account.changePassword(_newPassword.text);
+    final account = AppScope.of(context).account;
+    final newPassword = _newPassword.text;
+    await withSecondFactor(context, () => account.changePassword(newPassword));
     if (!mounted) return;
 
     _accountDone();

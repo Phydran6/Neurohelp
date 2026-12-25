@@ -6,9 +6,8 @@ import '../custom/custom_endpoint_account.dart';
 ///
 /// Steht als **oberste** Stufe über allem anderen: Wer sich die Mühe gemacht
 /// hat, seinen eigenen Zugang einzutragen, will auch, dass er benutzt wird.
-/// Fällt er aus, geht es still eine Stufe tiefer – wie überall in dieser
-/// Schicht.
-class CustomEndpointAiClient implements AiClient {
+/// Fällt er aus, wird niemand anderes gefragt (siehe [OwnAiClient]).
+class CustomEndpointAiClient implements OwnAiClient {
   CustomEndpointAiClient({
     required CustomEndpointAccount account,
     required bool enabled,
@@ -23,6 +22,9 @@ class CustomEndpointAiClient implements AiClient {
   /// Der Weg über die Claude-App: zeigt die Übergabe und liefert die Antwort,
   /// oder `null`, wenn der User abbricht.
   final Future<String?> Function(String prompt)? _handoff;
+
+  @override
+  bool get isConnected => _account.isConnected;
 
   @override
   bool get isEnabled => _enabled && _account.isConnected;

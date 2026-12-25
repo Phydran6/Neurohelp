@@ -16,6 +16,7 @@ import '../../help/presentation/help_page.dart';
 import '../../history/presentation/history_page.dart';
 import '../../security/presentation/mfa_setup_page.dart';
 import 'ai_access_page.dart';
+import 'ai_endpoint_page.dart';
 import 'change_password_tile.dart';
 import 'delete_account_tile.dart';
 import 'settings_page.dart';
@@ -417,6 +418,12 @@ class _GuidedSettingsPageState extends State<GuidedSettingsPage> {
           listenable: openRouter,
           builder: (context, _) => _ownAiCard(theme, openRouter),
         ),
+        // Nur wenn einer eingetragen ist: Fällt er aus, fragt die App niemand
+        // anderen – dann muss man ihn auch von hier aus ändern können.
+        ListenableBuilder(
+          listenable: AppScope.of(context).customAi,
+          builder: (context, _) => _customAiTile(),
+        ),
         const SizedBox(height: 8),
         AiAccessHintSwitch(
           value: _settings.aiAccessHint,
@@ -424,6 +431,28 @@ class _GuidedSettingsPageState extends State<GuidedSettingsPage> {
         ),
       ],
     ];
+  }
+
+  Widget _customAiTile() {
+    final endpoint = AppScope.of(context).customAi.endpoint;
+    if (endpoint == null) return const SizedBox.shrink();
+
+    return ListTile(
+      key: const Key('guided_custom_ai'),
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.dns_outlined),
+      title: const Text('Deine eigene KI'),
+      subtitle: Text(
+        '${endpoint.summary}\nDeine Texte gehen nur dorthin. Antippen zum '
+        'Ändern oder Trennen.',
+      ),
+      isThreeLine: true,
+      onTap: () => unawaited(
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const AiEndpointPage())),
+      ),
+    );
   }
 
   /// Das Angebot aus Abschnitt 17a, in der Sprache dieses Wegs.

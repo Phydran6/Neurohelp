@@ -184,9 +184,10 @@ void main() {
       throwsA(isA<AiUnavailableException>()),
     );
 
-    // Danach fragt die App diesen Weg nicht mehr, sondern fällt eine Stufe
-    // tiefer – bis der User neu verbunden hat.
+    // Danach fragt die App dort nicht mehr nach, bis der User neu verbunden
+    // hat. Verbunden bleibt der Zugang – sonst ginge der Text woandershin.
     expect(client.isEnabled, isFalse);
+    expect(client.isConnected, isTrue);
     expect(backend.asked, ['a/eins:free']);
   });
 

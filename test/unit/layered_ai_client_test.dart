@@ -38,16 +38,114 @@ class _Stage implements AiClient {
   }
 }
 
-/// Der Merksatz aus dem Konzept: **Fehler fallen weich.** Statt einer
-/// Fehlermeldung geht es eine Stufe tiefer.
+/// Ein eigener Zugang des Users.
+class _Own extends _Stage implements OwnAiClient {
+  _Own({super.answer, super.failWith, super.enabled, this.isConnected = true})
+    : super('eigener Zugang');
+
+  @override
+  final bool isConnected;
+}
+
+/// Der Merksatz aus dem Konzept: **Der Text wechselt nie ungefragt den
+/// Empfänger.** Still weiter geht es nur unter den mitgebrachten Stufen.
 void main() {
+  group('Eigener Zugang', () {
+    test('antwortet allein', () async {
+      final eigen = _Own(answer: 'Von dir');
+      final standard = _Stage('Standard', answer: 'Von uns');
+      final client = LayeredAiClient([standard], own: [eigen], enabled: true);
+
+      expect(await client.run(AiTask.splitTask, input: 'x'), 'Von dir');
+      expect(standard.calls, 0);
+    });
+
+    test('fällt er aus, bekommt niemand sonst den Text', () async {
+      final eigen = _Own(failWith: 'Der Server schweigt.');
+      final zweiter = _Own(answer: 'Zweiter');
+      final standard = _Stage('Standard', answer: 'Von uns');
+      final client = LayeredAiClient(
+        [standard],
+        own: [eigen, zweiter],
+        enabled: true,
+      );
+
+      await expectLater(
+        client.run(AiTask.splitTask, input: 'x'),
+        throwsA(
+          isA<AiUnavailableException>().having(
+            (e) => e.reason,
+            'reason',
+            allOf(contains('Der Server schweigt.'), contains('keinen anderen')),
+          ),
+        ),
+      );
+      expect(eigen.calls, 1);
+      expect(zweiter.calls, 0);
+      expect(standard.calls, 0);
+    });
+
+    test('auch nach einem unerwarteten Fehler nicht', () async {
+      final standard = _Stage('Standard', answer: 'Von uns');
+      final client = LayeredAiClient(
+        [standard],
+        own: [_Own()], // ohne Antwort: `answer!` wirft
+        enabled: true,
+      );
+
+      await expectLater(
+        client.run(AiTask.splitTask, input: 'x'),
+        throwsA(isA<AiUnavailableException>()),
+      );
+      expect(standard.calls, 0);
+    });
+
+    test('auch ein abgelehnter Zugang gibt nichts weiter', () async {
+      // So sieht OpenRouter nach einem 401 aus: verbunden, aber nicht nutzbar.
+      final eigen = _Own(failWith: 'Bitte neu verbinden.', enabled: false);
+      final standard = _Stage('Standard', answer: 'Von uns');
+      final client = LayeredAiClient([standard], own: [eigen], enabled: true);
+
+      expect(client.isEnabled, isTrue);
+      await expectLater(
+        client.run(AiTask.splitTask, input: 'x'),
+        throwsA(isA<AiUnavailableException>()),
+      );
+      await expectLater(client.probe(), throwsA(isA<AiUnavailableException>()));
+      expect(standard.calls, 0);
+    });
+
+    test('nicht verbunden: die mitgebrachte KI antwortet', () async {
+      final eigen = _Own(answer: 'nie', isConnected: false);
+      final standard = _Stage('Standard', answer: 'Von uns');
+      final client = LayeredAiClient([standard], own: [eigen], enabled: true);
+
+      expect(await client.run(AiTask.splitTask, input: 'x'), 'Von uns');
+      expect(eigen.calls, 0);
+    });
+
+    test('der KI-Schalter steht auch über ihm', () async {
+      final eigen = _Own(answer: 'a');
+      final client = LayeredAiClient(const [], own: [eigen], enabled: true)
+        ..setEnabled(enabled: false);
+
+      expect(client.isEnabled, isFalse);
+      expect(eigen.isEnabled, isFalse);
+      await expectLater(
+        client.run(AiTask.splitTask, input: 'x'),
+        throwsA(isA<AiUnavailableException>()),
+      );
+      expect(eigen.calls, 0);
+    });
+  });
+
   test(
     'die oberste Stufe antwortet, die anderen bleiben unangetastet',
     () async {
-      final eigen = _Stage('eigener Zugang', answer: 'Von oben');
+      final fertig = _Stage('fertiger Zugang', answer: 'Von oben');
       final standard = _Stage('Standard', answer: 'Von unten');
 
-      final client = LayeredAiClient([eigen, standard], enabled: true);
+      final client = LayeredAiClient([fertig, standard], enabled: true);
 
       expect(await client.run(AiTask.splitTask, input: 'x'), 'Von oben');
       expect(standard.calls, 0);
@@ -55,13 +153,13 @@ void main() {
   );
 
   test('fällt die obere Stufe aus, übernimmt die nächste – lautlos', () async {
-    final eigen = _Stage('eigener Zugang', failWith: 'Limit erreicht');
+    final fertig = _Stage('fertiger Zugang', failWith: 'Limit erreicht');
     final standard = _Stage('Standard', answer: 'Von unten');
 
-    final client = LayeredAiClient([eigen, standard], enabled: true);
+    final client = LayeredAiClient([fertig, standard], enabled: true);
 
     expect(await client.run(AiTask.splitTask, input: 'x'), 'Von unten');
-    expect(eigen.calls, 1);
+    expect(fertig.calls, 1);
     expect(standard.calls, 1);
   });
 
@@ -76,10 +174,10 @@ void main() {
   });
 
   test('fällt alles aus, kommt der Grund der letzten Stufe', () async {
-    final eigen = _Stage('eigener Zugang', failWith: 'Limit erreicht');
+    final fertig = _Stage('fertiger Zugang', failWith: 'Limit erreicht');
     final standard = _Stage('Standard', failWith: 'Backend antwortet nicht');
 
-    final client = LayeredAiClient([eigen, standard], enabled: true);
+    final client = LayeredAiClient([fertig, standard], enabled: true);
 
     await expectLater(
       client.run(AiTask.splitTask, input: 'x'),
@@ -94,14 +192,14 @@ void main() {
   });
 
   test('der KI-Schalter schaltet alle Stufen', () {
-    final eigen = _Stage('eigener Zugang', answer: 'a');
+    final fertig = _Stage('fertiger Zugang', answer: 'a');
     final standard = _Stage('Standard', answer: 'b');
 
-    final client = LayeredAiClient([eigen, standard], enabled: true)
+    final client = LayeredAiClient([fertig, standard], enabled: true)
       ..setEnabled(enabled: false);
 
     expect(client.isEnabled, isFalse);
-    expect(eigen.isEnabled, isFalse);
+    expect(fertig.isEnabled, isFalse);
     expect(standard.isEnabled, isFalse);
   });
 

@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:neurohelp/core/ai/ai_client.dart';
+import 'package:neurohelp/core/ai/custom/custom_endpoint.dart';
+import 'package:neurohelp/core/ai/custom/custom_endpoint_account.dart';
+import 'package:neurohelp/core/ai/custom/custom_endpoint_store.dart';
 import 'package:neurohelp/core/ai/openrouter/openrouter_account.dart';
 import 'package:neurohelp/core/ai/openrouter/openrouter_api.dart';
 import 'package:neurohelp/core/ai/openrouter/openrouter_key.dart';
@@ -13,6 +16,7 @@ import 'package:neurohelp/core/ai/openrouter/openrouter_login.dart';
 import 'package:neurohelp/core/db/app_database.dart';
 import 'package:neurohelp/core/di/app_services.dart';
 import 'package:neurohelp/core/settings/app_settings.dart';
+import 'package:neurohelp/features/settings/presentation/ai_endpoint_page.dart';
 import 'package:neurohelp/features/settings/presentation/settings_page.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -75,7 +79,10 @@ void main() {
   late _FakeLogin login;
   late InMemoryOpenRouterKeyStore store;
 
-  Future<void> start({OpenRouterKey? stored}) async {
+  Future<void> start({
+    OpenRouterKey? stored,
+    CustomEndpointAccount? customAi,
+  }) async {
     database = await AppDatabase.open(path: inMemoryDatabasePath);
     login = _FakeLogin(Uri.parse('neurohelp://openrouter?code=DER-CODE'));
     store = InMemoryOpenRouterKeyStore(stored);
@@ -91,6 +98,7 @@ void main() {
       database,
       ai: _ReachableAi(),
       openRouter: account,
+      customAi: customAi,
     );
     // Das Angebot erscheint nur, wenn KI überhaupt an ist.
     await services.settings.setAiEnabled(enabled: true);
@@ -289,6 +297,31 @@ void main() {
 
     expect((await store.read())!.value, 'sk-or-v1-eigen');
     expect(services.openRouter.key!.origin, OpenRouterKeyOrigin.manual);
+  });
+
+  testWidgets('eine selbst eingetragene KI steht auch im einfachen Weg', (
+    tester,
+  ) async {
+    // Fällt sie aus, fragt die App niemand anderen. Dann muss man sie auch
+    // ohne Expertenweg ändern können.
+    final customAi = CustomEndpointAccount(
+      store: InMemoryCustomEndpointStore(CustomAiEndpoint.claudeApp),
+    );
+    await customAi.load();
+    await start(customAi: customAi);
+    await services.settings.setSettingsMode(SettingsMode.guided);
+    await pump(tester);
+
+    await reveal(tester, find.byKey(const Key('guided_custom_ai')));
+    await tester.tap(find.byKey(const Key('guided_custom_ai')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AiEndpointPage), findsOneWidget);
+
+    await customAi.disconnect();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('guided_custom_ai')), findsNothing);
   });
 
   testWidgets('Konto löschen nimmt auch den eigenen KI-Zugang mit', (

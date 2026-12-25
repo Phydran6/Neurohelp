@@ -97,13 +97,16 @@ void main() {
       database,
       customAi: account,
       aiHandoff: handoff,
-      ai: LayeredAiClient([
-        CustomEndpointAiClient(
-          account: account,
-          enabled: false,
-          handoff: handoff.ask,
-        ),
-      ]),
+      ai: LayeredAiClient(
+        const [],
+        own: [
+          CustomEndpointAiClient(
+            account: account,
+            enabled: false,
+            handoff: handoff.ask,
+          ),
+        ],
+      ),
     );
     await services.settings.setAiEnabled(enabled: true);
 

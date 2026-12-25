@@ -341,9 +341,8 @@ void main() {
 
     test('ein Ausfall kommt als KI-Grund an, nicht als Absturz', () async {
       // Ein Server im Heimnetz ist unterwegs nicht erreichbar. Die Stufe
-      // meldet das als gewöhnliche KI-Unverfügbarkeit – dann geht die
-      // Schicht darüber still eine Stufe tiefer, statt den Ablauf
-      // abzubrechen.
+      // meldet das als gewöhnliche KI-Unverfügbarkeit – der Ablauf geht
+      // dann ohne KI weiter, statt abzubrechen.
       final account = CustomEndpointAccount(
         store: InMemoryCustomEndpointStore(openAi),
         client: MockClient((_) async => http.Response('weg', 500)),
@@ -403,14 +402,17 @@ void main() {
       );
       await other.load();
 
-      final layered = LayeredAiClient([
-        CustomEndpointAiClient(
-          account: claude,
-          enabled: true,
-          handoff: (_) async => null,
-        ),
-        CustomEndpointAiClient(account: other, enabled: true),
-      ], enabled: true);
+      final layered = LayeredAiClient(
+        [CustomEndpointAiClient(account: other, enabled: true)],
+        own: [
+          CustomEndpointAiClient(
+            account: claude,
+            enabled: true,
+            handoff: (_) async => null,
+          ),
+        ],
+        enabled: true,
+      );
 
       await expectLater(
         () => layered.run(AiTask.splitTask, input: 'Umzug'),

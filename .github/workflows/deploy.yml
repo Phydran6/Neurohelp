@@ -273,9 +273,10 @@ jobs:
     name: iOS erneut versuchen
     runs-on: ubuntu-latest
     needs: ios
-    # Kein freier Mac-Rechner zählt bei GitHub als „cancelled". Den genauen
-    # Grund prüft das Skript.
-    if: always() && needs.ios.result == 'cancelled'
+    # Fehlt der Mac-Rechner, steht der Job in der Oberfläche als „cancelled",
+    # hier kommt er aber nicht so an (v0.8.0: Neustart übersprungen). Deshalb
+    # bei jedem Misserfolg nachsehen – den genauen Grund prüft das Skript.
+    if: always() && (needs.ios.result == 'failure' || needs.ios.result == 'cancelled')
     permissions:
       contents: read
       checks: read

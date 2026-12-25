@@ -41,9 +41,9 @@ AiClient (Schnittstelle – die einzige, die Features kennen)
 | OpenRouter-Login | der User (kostenlose Modelle) | ein Tap | Angebot für bessere Qualität |
 | Eigener Schlüssel (BYOK) | der User | Schlüssel eintragen | versteckt in den Einstellungen |
 
-**Fehler fallen weich.** Fällt eine Stufe aus – Ratenlimit, Modell verschwunden, kein Netz
-zum eigenen Server – geht es stillschweigend eine Stufe tiefer. Der User sieht nie eine
-technische Fehlermeldung; bleibt gar nichts übrig, geht der Ablauf seinen lokalen Weg.
+**Der Text wechselt nie ungefragt den Empfänger.** Ist ein eigener Zugang verbunden
+(`OwnAiClient`), geht der Text nur dorthin. Fällt er aus, sagt die App Bescheid und der Ablauf
+geht seinen lokalen Weg. Still weitergereicht wird nur unter den Stufen, die die App mitbringt.
 
 ### Die Proxy-Regel, differenziert
 
@@ -172,8 +172,8 @@ Arzt- und Kassenthemen. Siehe [DATENSCHUTZ.md](DATENSCHUTZ.md).
 ## Was ein abgelaufener Zugang macht
 
 Weist OpenRouter den Schlüssel zurück (HTTP 401), merkt die App sich das
-(`OpenRouterAccount.needsReconnect`), benutzt diese Stufe nicht weiter und fällt auf die
-Standardstufe zurück. Der Schlüssel bleibt liegen – ihn stillschweigend wegzuwerfen wäre die
+(`OpenRouterAccount.needsReconnect`), fragt dort nicht weiter nach und macht ohne KI
+weiter. An die Standardstufe geht der Text nicht. Der Schlüssel bleibt liegen – ihn stillschweigend wegzuwerfen wäre die
 schlechtere Überraschung. In den Einstellungen steht dann ein ruhiger Satz und ein Knopf
 „Neu verbinden".
 
@@ -215,7 +215,8 @@ durchgeht, steht in [main.dart](../lib/main.dart):
 ```
 
 Je weiter oben, desto mehr hat der User selbst eingerichtet – und desto eher
-soll genau das benutzt werden. Fällt eine Stufe aus, geht es still eine tiefer.
+soll genau das benutzt werden. Ist 1 oder 2 verbunden, wird **nur** diese Stufe
+gefragt, auch wenn sie gerade ausfällt. Still weiter geht es nur von 3 nach 4.
 
 ### Stufe 1: eigener Server
 
@@ -271,8 +272,8 @@ Vorsichtsmaßnahme, sondern Voraussetzung.
 | Wer fragt | der User, in Anthropics App | Neurohelp, direkt vom Gerät |
 
 Die Übergabe liegt in [ai_handoff](../lib/features/ai_handoff/) und steckt als
-Stufe 1 im `CustomEndpointAiClient`. Bricht der User ab, geht es **nicht** eine
-Stufe tiefer (`AiCancelledException`): Sein Text soll dann auch nicht bei einem
+Stufe 1 im `CustomEndpointAiClient`. Bricht der User ab, wird niemand
+anderes gefragt (`AiCancelledException`): Sein Text soll dann auch nicht bei einem
 anderen Anbieter landen.
 
 Warum nicht automatisch: Anthropic

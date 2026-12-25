@@ -4,35 +4,52 @@ import '../ai_client.dart';
 /// Die KI-Schicht mit ihren Stufen (Konzept, Abschnitt 17a).
 ///
 /// ```
-/// KiDienst
-///  ├── OpenRouterKi   → direkt vom Gerät   [wenn verbunden]
-///  ├── EigeneKi       → über Supabase      [Standard]
-///  └── nichts         → der lokale Weg des Ablaufs
+/// Hat der User einen eigenen Zugang verbunden?
+///  ├── ja   → nur dieser. Fällt er aus, sagt die App Bescheid.
+///  └── nein → die Stufen, die die App mitbringt, der Reihe nach.
 /// ```
 ///
-/// **Merksatz: Fehler fallen weich.** Fällt eine Stufe aus – Ratenlimit,
-/// Modell verschwunden, kein Netz zum eigenen Server – geht es stillschweigend
-/// eine Stufe tiefer. Der User sieht nie eine technische Fehlermeldung,
-/// höchstens, dass es gerade etwas einfacher zugeht.
+/// **Merksatz: Der Text wechselt nie ungefragt den Empfänger.** Wer seinen
+/// eigenen Server einträgt, will oft gerade, dass seine Texte nirgendwo
+/// anders landen. Nur unter den mitgebrachten Stufen geht es still weiter.
 ///
-/// Die App kennt dabei weiterhin **keinen Anbieter**, nur „die KI". Welche
-/// Stufe geantwortet hat, steht nirgends auf dem Bildschirm.
+/// In jedem Fall fällt ein Fehler weich: Es kommt eine
+/// [AiUnavailableException], und der Ablauf geht seinen lokalen Weg.
 class LayeredAiClient implements AiClient {
-  LayeredAiClient(this._stages, {bool enabled = false}) : _enabled = enabled;
+  LayeredAiClient(
+    this._stages, {
+    List<OwnAiClient> own = const [],
+    bool enabled = false,
+  }) : _own = own,
+       _enabled = enabled;
 
-  /// In der Reihenfolge, in der versucht wird. Die beste zuerst.
+  /// Die eigenen Zugänge des Users. Der erste verbundene gilt, allein.
+  final List<OwnAiClient> _own;
+
+  /// Was die App mitbringt, in der Reihenfolge, in der versucht wird.
   final List<AiClient> _stages;
 
   /// Der KI-Schalter aus dem Onboarding. Er steht über allen Stufen.
   bool _enabled;
 
   @override
-  bool get isEnabled => _enabled && _stages.any((stage) => stage.isEnabled);
+  bool get isEnabled =>
+      _enabled &&
+      (_connected != null || _stages.any((stage) => stage.isEnabled));
+
+  /// Der eigene Zugang, der gerade gilt – auch wenn er nicht mehr angenommen
+  /// wird. Sonst ginge der Text nach einer Ablehnung doch woandershin.
+  OwnAiClient? get _connected {
+    for (final stage in _own) {
+      if (stage.isConnected) return stage;
+    }
+    return null;
+  }
 
   @override
   void setEnabled({required bool enabled}) {
     _enabled = enabled;
-    for (final stage in _stages) {
+    for (final stage in [..._own, ..._stages]) {
       stage.setEnabled(enabled: enabled);
     }
   }
@@ -45,11 +62,27 @@ class LayeredAiClient implements AiClient {
     AiTask task, {
     required String input,
     AiTone tone = AiTone.locker,
-  }) {
-    return _through((stage) => stage.run(task, input: input, tone: tone));
+  }) async {
+    try {
+      return await _through(
+        (stage) => stage.run(task, input: input, tone: tone),
+      );
+    } on AiCancelledException {
+      rethrow;
+    } on AiUnavailableException catch (error) {
+      if (!_enabled || _connected == null) rethrow;
+
+      throw AiUnavailableException(
+        '${error.reason}\n\nDein Text geht nur an deinen eigenen KI-Zugang, an '
+        'keinen anderen. Du kannst ohne KI weitermachen oder den Zugang in '
+        'den Einstellungen ändern.',
+        accessHelps: error.accessHelps,
+      );
+    }
   }
 
-  /// Probiert die Stufen durch und liefert das erste Ergebnis.
+  /// Fragt den eigenen Zugang, oder sonst die mitgebrachten Stufen der Reihe
+  /// nach, und liefert das erste Ergebnis.
   ///
   /// Weitergereicht wird der Grund der **letzten** Stufe: Der ist der
   /// eigentliche Grund, warum es gerade nicht geht. Die Gründe der oberen
@@ -59,7 +92,10 @@ class LayeredAiClient implements AiClient {
       throw const AiUnavailableException('KI ist in den Einstellungen aus.');
     }
 
-    final usable = _stages.where((stage) => stage.isEnabled).toList();
+    final own = _connected;
+    final usable = own != null
+        ? [own]
+        : _stages.where((stage) => stage.isEnabled).toList();
 
     if (usable.isEmpty) {
       // Der Schalter steht auf an, aber es gibt nichts, was antworten
@@ -80,7 +116,7 @@ class LayeredAiClient implements AiClient {
       } on AiUnavailableException catch (error) {
         last = error;
         AppLogger.info(
-          'Stufe ${stage.runtimeType} übersprungen: ${error.reason}',
+          'Stufe ${stage.runtimeType} antwortet nicht: ${error.reason}',
           scope: 'ai',
         );
       } on Object catch (error, stackTrace) {

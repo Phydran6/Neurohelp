@@ -1,6 +1,6 @@
 # Datenschutzerklärung
 
-**Neurohelp** · Stand: 22. Dezember 2026
+**Neurohelp** · Stand: 25. Dezember 2026
 
 Diese Erklärung beschreibt, welche Daten die App verarbeitet. Sie ist absichtlich
 kurz, weil die App absichtlich wenig überträgt.
@@ -48,6 +48,23 @@ privaten Speicherbereich der App:
 
 **Deinstallieren löscht diese Daten.** Auf unseren Servern liegt davon nichts –
 auch keine Kopie „für den Fall der Fälle".
+
+### Das Fehlerprotokoll (Android)
+
+Damit sich ein Absturz nachvollziehen lässt, schreibt die App auf Android ein
+Fehlerprotokoll mit. Darin stehen **nur technische Ereignisse**: wann die App
+gestartet ist und wie weit sie kam, Fehlermeldungen samt Programmstelle,
+warum Android sie zuletzt beendet hat, dazu App-Version, Android-Version und
+Gerätemodell. **Keine Inhalte** aus Aufgaben, Nachrichten, Anrufen oder
+Terminen. Was eine Fehlermeldung davon enthalten könnte, filtert die App vorher
+heraus.
+
+Das Protokoll liegt im Ordner der App auf deinem Gerät
+(`Android/data/will.neurohelp.help/files/Protokoll/`), ist höchstens etwa ein
+halbes Megabyte groß und gehört nicht zur Sicherung. **Es geht nirgendwohin**,
+außer du gibst es selbst weiter (Hilfe → Fehlerprotokoll → Protokoll teilen).
+Leeren kannst du es dort ebenfalls; „Konto löschen" und Deinstallieren
+löschen es mit. Mehr dazu in [DIAGNOSE.md](DIAGNOSE.md).
 
 ---
 

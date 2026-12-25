@@ -33,6 +33,7 @@ import '../security/app_lock.dart';
 import '../security/data/device_app_lock.dart';
 import '../history/domain/history_repository.dart';
 import '../logging/app_logger.dart';
+import '../logging/diagnostics_log.dart';
 import '../settings/data/sqlite_settings_repository.dart';
 import '../settings/settings_controller.dart';
 
@@ -66,6 +67,7 @@ class AppServices {
     required this.companion,
     required this.capture,
     required this.captureInbox,
+    this.diagnostics = const NoDiagnosticsLog(),
   });
 
   /// Baut die Dienste über einer geöffneten Datenbank auf.
@@ -88,6 +90,7 @@ class AppServices {
     AppUpdater updater = const NoAppUpdater(),
     CallCompanion companion = const NoCallCompanion(),
     CaptureBridge capture = const NoCaptureBridge(),
+    DiagnosticsLog diagnostics = const NoDiagnosticsLog(),
   }) {
     final history = SqliteHistoryRepository(database.raw, clock: clock);
     final tasks = SqliteTaskRepository(database.raw, history, clock: clock);
@@ -146,6 +149,7 @@ class AppServices {
       companion: companion,
       capture: capture,
       captureInbox: CaptureInbox(capture, tasks, history),
+      diagnostics: diagnostics,
     );
   }
 
@@ -214,6 +218,10 @@ class AppServices {
   final CaptureBridge capture;
   final CaptureInbox captureInbox;
 
+  /// Das Fehlerprotokoll auf dem Gerät (docs/DIAGNOSE.md). Auf iOS und in
+  /// Tests ohne Wirkung.
+  final DiagnosticsLog diagnostics;
+
   /// Räumt alles weg, was auf diesem Gerät liegt.
   ///
   /// Gehört zum Löschen des Kontos: Erst räumt das Backend auf, dann das
@@ -248,6 +256,10 @@ class AppServices {
 
     // Und die Kopien, die beim Weitergeben entstanden sind.
     await files.clearLeftovers(olderThan: Duration.zero);
+
+    // Das Fehlerprotokoll enthält keine Inhalte, aber Zeitpunkte und
+    // Gerätedaten. „Wie frisch installiert" heißt: auch das weg.
+    await diagnostics.clear();
 
     // Gelesene Benachrichtigungen und die Auswahl der Apps liegen in einem
     // eigenen Speicher des nativen Teils – auch der gehört zu diesem Gerät.

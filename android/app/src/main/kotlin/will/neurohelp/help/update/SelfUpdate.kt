@@ -28,6 +28,7 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import org.json.JSONObject
 import will.neurohelp.help.capture.CaptureListenerService
+import will.neurohelp.help.diagnostics.DiagnosticLog
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -520,6 +521,7 @@ object SelfUpdate {
     }
 
     fun fail(context: Context, message: String) {
+        DiagnosticLog.log("FEHLER", "update", message)
         prefs(context).edit()
             .putString("state", STATE_FAILED)
             .putString("error", message)

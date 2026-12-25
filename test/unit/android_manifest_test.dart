@@ -98,6 +98,15 @@ void main() {
       expect(selfUpdate, contains('UPDATE_PACKAGES_WITHOUT_USER_ACTION'));
     });
 
+    test('richtet das Fehlerprotokoll vor allem anderen ein', () {
+      final content = manifest.readAsStringSync();
+
+      // Die eigene Application-Klasse ist das Früheste, was läuft. Nur dort
+      // fängt das Protokoll auch Abstürze, bevor Flutter steht
+      // (docs/DIAGNOSE.md).
+      expect(content, contains('android:name=".NeurohelpApplication"'));
+    });
+
     test('der Benachrichtigungs-Leser ist nur für das System bindbar', () {
       final content = manifest.readAsStringSync();
       expect(

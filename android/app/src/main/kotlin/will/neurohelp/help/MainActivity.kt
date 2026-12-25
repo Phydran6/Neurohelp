@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -19,6 +20,7 @@ import io.flutter.plugin.common.MethodChannel
 import will.neurohelp.help.capture.CaptureListenerService
 import will.neurohelp.help.capture.CaptureStore
 import will.neurohelp.help.capture.NotificationLinks
+import will.neurohelp.help.diagnostics.DiagnosticLog
 import will.neurohelp.help.overlay.CallOverlay
 import will.neurohelp.help.update.AppVisibility
 import will.neurohelp.help.update.SelfUpdate
@@ -38,9 +40,21 @@ class MainActivity : FlutterFragmentActivity() {
     /** Ob die App-Uebersicht den Inhalt nicht zeigen soll. */
     private var hiddenFromRecents = false
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Vor super: Haengt der Start in Flutter, ist das die letzte Zeile
+        // im Protokoll, und man weiss, bis wohin es kam.
+        DiagnosticLog.log("INFO", "start", "Activity wird erstellt")
+        super.onCreate(savedInstanceState)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        DiagnosticLog.log("INFO", "start", "Flutter-Engine bereit")
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+
+        MethodChannel(messenger, "neurohelp/diagnostics").setMethodCallHandler { call, result ->
+            guarded(result) { handleDiagnostics(call, result) }
+        }
 
         MethodChannel(messenger, "neurohelp/update").setMethodCallHandler { call, result ->
             guarded(result) { handleUpdate(call, result) }
@@ -120,6 +134,28 @@ class MainActivity : FlutterFragmentActivity() {
         true
     } catch (_: ActivityNotFoundException) {
         false
+    }
+
+    // -------------------------------------------------------- Diagnostics
+
+    private fun handleDiagnostics(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "log" -> {
+                DiagnosticLog.logText(
+                    call.argument<String>("level") ?: "INFO",
+                    call.argument<String>("scope") ?: "app",
+                    call.argument<String>("text") ?: "",
+                )
+                result.success(null)
+            }
+            "read" -> async(result) { DiagnosticLog.read() }
+            "location" -> result.success(DiagnosticLog.location())
+            "clear" -> async(result) {
+                DiagnosticLog.clear()
+                null
+            }
+            else -> result.notImplemented()
+        }
     }
 
     // ------------------------------------------------------------- Update

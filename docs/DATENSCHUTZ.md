@@ -192,14 +192,17 @@ meldet sich dort nicht an und bekommt keine Zugangsdaten.
 
 ### 5. Update-Prüfung
 
-- **Android (APK von GitHub):** Die App fragt höchstens alle paar Stunden
-  bei GitHub (`api.github.com`) nach der neuesten Version und lädt sie von
-  dort. Mitgeschickt wird nichts außer der technisch nötigen Anfrage samt
-  IP-Adresse. Abschaltbar unter Einstellungen → Updates → Aus. Aus Google
-  Play installiert, fragt die App gar nicht – das übernimmt Play
-- **iPhone:** Die App fragt bei Apple (`itunes.apple.com`) die aktuelle
-  Version im App Store ab, um einen Hinweis zeigen zu können. Mehr wird
-  nicht übertragen
+- **Android (APK von GitHub):** Die App fragt einmal am Tag bei GitHub
+  (`api.github.com`) nach der neuesten Version, außerdem wenn du die Seite
+  „App-Update“ öffnest oder dort „Jetzt prüfen“ antippst. Geladen wird sie
+  erst, wenn du das Update startest. Mitgeschickt wird nichts außer der
+  technisch nötigen Anfrage samt IP-Adresse. Die tägliche Prüfung ist
+  abschaltbar unter Einstellungen → App-Update. Aus Google Play
+  installiert, fragt die App nur, wenn du „Jetzt prüfen“ antippst
+- **iPhone:** Die App fragt einmal am Tag beim Öffnen und auf der Seite
+  „App-Update“ bei Apple (`itunes.apple.com`) die aktuelle Version im App
+  Store ab, um einen Hinweis zeigen zu können. Mehr wird nicht übertragen.
+  Die tägliche Prüfung ist genauso abschaltbar
 
 Anbieter: GitHub, Inc. (USA) bzw. Apple Distribution International (Irland).
 Grundlage ist Art. 6 Abs. 1 lit. f DSGVO – eine App, die von sich aus

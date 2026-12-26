@@ -1,7 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../ai/ai_client.dart';
-import '../../update/update_mode.dart';
 import '../../companion/companion_style.dart';
 import '../../db/schema.dart';
 import '../app_settings.dart';
@@ -26,7 +25,11 @@ class SqliteSettingsRepository implements SettingsRepository {
   static const _keyAutoBackup = 'auto_backup';
   static const _keyLastBackupAt = 'last_backup_at';
   static const _keyRestoreOffered = 'restore_offered';
+
+  /// Bis 0.8.1 gab es drei Modi (auto, manual, off). Der Schlüssel bleibt,
+  /// damit ein altes „aus" weiter gilt – auch aus einer alten Sicherung.
   static const _keyUpdateMode = 'update_mode';
+  static const _updateOff = 'off';
   static const _keyAiAccessHint = 'ai_access_hint';
 
   @override
@@ -62,9 +65,7 @@ class SqliteSettingsRepository implements SettingsRepository {
       lastBackupAt: _readDate(values[_keyLastBackupAt]),
       restoreOffered:
           _readBool(values[_keyRestoreOffered]) ?? defaults.restoreOffered,
-      updateMode:
-          _readEnum(UpdateMode.values, values[_keyUpdateMode]) ??
-          defaults.updateMode,
+      updateCheck: values[_keyUpdateMode] != _updateOff,
       aiAccessHint:
           _readBool(values[_keyAiAccessHint]) ?? defaults.aiAccessHint,
     );
@@ -114,8 +115,8 @@ class SqliteSettingsRepository implements SettingsRepository {
       _write(_keyRestoreOffered, offered ? '1' : '0');
 
   @override
-  Future<AppSettings> setUpdateMode(UpdateMode mode) =>
-      _write(_keyUpdateMode, mode.name);
+  Future<AppSettings> setUpdateCheck({required bool enabled}) =>
+      _write(_keyUpdateMode, enabled ? 'auto' : _updateOff);
 
   @override
   Future<AppSettings> setAiAccessHint({required bool enabled}) =>

@@ -3,37 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:neurohelp/core/db/app_database.dart';
 import 'package:neurohelp/core/di/app_services.dart';
 import 'package:neurohelp/features/capture/domain/capture.dart';
-import 'package:neurohelp/features/home/presentation/main_menu_page.dart';
 import 'package:neurohelp/features/tasks/presentation/task_focus_page.dart';
 import 'package:neurohelp/features/tasks/presentation/task_start_page.dart';
-import 'package:neurohelp/features/update/domain/app_updater.dart';
-import 'package:neurohelp/features/update/domain/update_status.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../support/fake_capture_bridge.dart';
-
-class _FakeUpdater extends NoAppUpdater {
-  _FakeUpdater(this.next);
-
-  UpdateStatus next;
-  int installs = 0;
-  final modes = <UpdateMode>[];
-
-  @override
-  Future<UpdateStatus> status() async => next;
-
-  @override
-  Future<UpdateStatus> check() async => next;
-
-  @override
-  Future<void> configure(UpdateMode mode) async => modes.add(mode);
-
-  @override
-  Future<UpdateStart> install() async {
-    installs++;
-    return UpdateStart.started;
-  }
-}
 
 void main() {
   setUpAll(() {
@@ -211,69 +185,5 @@ void main() {
       await pumpUntil(tester, find.byKey(const Key('history_check_empty')));
       expect(find.byKey(const Key('task_suggestions_header')), findsNothing);
     });
-  });
-
-  group('Update-Hinweis im Menü', () {
-    testWidgets('„Nur Bescheid sagen": ruhiger Hinweis mit Knopf', (
-      tester,
-    ) async {
-      final updater = _FakeUpdater(
-        const UpdateStatus(
-          supported: true,
-          canChooseMode: true,
-          mode: UpdateMode.manual,
-          current: '0.2.1',
-          available: '0.3.0',
-        ),
-      );
-      final services = AppServices.from(database, updater: updater);
-      await services.settings.load();
-
-      await pump(tester, services, const MainMenuPage());
-      await pumpUntil(tester, find.byKey(const Key('update_banner')));
-      expect(find.textContaining('0.3.0'), findsOneWidget);
-
-      await tester.tap(find.byKey(const Key('update_banner_install')));
-      await tester.pumpAndSettle();
-      expect(updater.installs, 1);
-    });
-
-    testWidgets('„Automatisch": kein Hinweis, das läuft von allein', (
-      tester,
-    ) async {
-      final services = AppServices.from(
-        database,
-        updater: _FakeUpdater(
-          const UpdateStatus(
-            supported: true,
-            canChooseMode: true,
-            current: '0.2.1',
-            available: '0.3.0',
-          ),
-        ),
-      );
-      await services.settings.load();
-      await pump(tester, services, const MainMenuPage());
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('update_banner')), findsNothing);
-    });
-
-    testWidgets('ohne Update-Weg (Play, Tests) bleibt alles still', (
-      tester,
-    ) async {
-      final services = AppServices.from(database);
-      await services.settings.load();
-      await pump(tester, services, const MainMenuPage());
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('update_banner')), findsNothing);
-    });
-  });
-
-  test('der Update-Modus übersteht einen Neustart', () async {
-    final services = AppServices.from(database);
-    expect((await services.settings.load()).updateMode, UpdateMode.auto);
-    await services.settings.setUpdateMode(UpdateMode.manual);
-    final again = AppServices.from(database);
-    expect((await again.settings.load()).updateMode, UpdateMode.manual);
   });
 }

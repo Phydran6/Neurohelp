@@ -88,7 +88,8 @@ Deshalb baut [release.yml](../.github/workflows/release.yml) zwei APKs:
 - **In der App:** Der native Teil meldet `available: false`, wenn das
   Manifest den Dienst nicht kennt. Dann bleibt „Aufgaben aus anderen Apps“
   in den Einstellungen unsichtbar
-- **Updates:** Der Selbst-Updater lädt immer dieselbe Variante nach, die
+- **Updates:** Beide gibt es zusätzlich je Prozessortyp
+  (`….arm64-v8a.apk` usw.), das lädt das App-Update. Der Selbst-Updater lädt immer dieselbe Variante nach, die
   installiert ist ([UPDATES.md](UPDATES.md)). Wechseln geht nur von Hand,
   indem man die andere APK drüber installiert – Einträge bleiben erhalten
 - **Geprüft:** [tool/ci/check_app_input.sh](../tool/ci/check_app_input.sh)

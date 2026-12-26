@@ -22,8 +22,9 @@ import will.neurohelp.help.capture.CaptureStore
 import will.neurohelp.help.capture.NotificationLinks
 import will.neurohelp.help.diagnostics.DiagnosticLog
 import will.neurohelp.help.overlay.CallOverlay
-import will.neurohelp.help.update.AppVisibility
-import will.neurohelp.help.update.SelfUpdate
+import will.neurohelp.help.update.UpdateCheck
+import will.neurohelp.help.update.UpdateInstaller
+import will.neurohelp.help.update.UpdateNotifications
 import java.util.concurrent.Executors
 
 // FlutterFragmentActivity statt FlutterActivity: Der BiometricPrompt von
@@ -40,11 +41,33 @@ class MainActivity : FlutterFragmentActivity() {
     /** Ob die App-Uebersicht den Inhalt nicht zeigen soll. */
     private var hiddenFromRecents = false
 
+    private var updateChannel: MethodChannel? = null
+
+    /** Eine Update-Benachrichtigung wurde angetippt; Flutter holt es ab. */
+    private var openUpdateRequested = false
+
+    /** Wartet auf die Antwort zur Berechtigung für Benachrichtigungen. */
+    private var notificationResult: MethodChannel.Result? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Vor super: Haengt der Start in Flutter, ist das die letzte Zeile
         // im Protokoll, und man weiss, bis wohin es kam.
         DiagnosticLog.log("INFO", "start", "Activity wird erstellt")
         super.onCreate(savedInstanceState)
+        // Nicht nach einem Neuaufbau: Dann ist es dieselbe Absicht wie vorher.
+        if (savedInstanceState == null) noteUpdateIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        noteUpdateIntent(intent)
+    }
+
+    private fun noteUpdateIntent(intent: Intent?) {
+        if (intent?.action != UpdateNotifications.ACTION_OPEN_UPDATE) return
+        openUpdateRequested = true
+        // Beim Kaltstart hört noch niemand zu. Flutter fragt dann selbst.
+        updateChannel?.invokeMethod("open", null)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -56,9 +79,13 @@ class MainActivity : FlutterFragmentActivity() {
             guarded(result) { handleDiagnostics(call, result) }
         }
 
-        MethodChannel(messenger, "neurohelp/update").setMethodCallHandler { call, result ->
+        val update = MethodChannel(messenger, "neurohelp/update")
+        update.setMethodCallHandler { call, result ->
             guarded(result) { handleUpdate(call, result) }
         }
+        updateChannel = update
+        UpdateInstaller.listener = { updateChannel?.invokeMethod("install", it) }
+
         MethodChannel(messenger, "neurohelp/call_overlay").setMethodCallHandler { call, result ->
             guarded(result) { handleOverlay(call, result) }
         }
@@ -77,16 +104,22 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        UpdateInstaller.listener = null
+        updateChannel = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun onResume() {
         super.onResume()
-        AppVisibility.isVisible = true
+        UpdateInstaller.onResume(this)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 
     override fun onPause() {
-        AppVisibility.isVisible = false
+        UpdateInstaller.onPause(this)
         // Vor Android 13 gibt es keinen eigenen Schalter fuer die Uebersicht.
         // FLAG_SECURE verdeckt sie, sperrt aber auch Bildschirmfotos –
         // deshalb nur, solange die App nicht vorn ist.
@@ -162,53 +195,47 @@ class MainActivity : FlutterFragmentActivity() {
 
     private fun handleUpdate(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
-            "status" -> result.success(SelfUpdate.status(this))
-            "configure" -> {
-                SelfUpdate.configure(this, call.argument<String>("mode") ?: SelfUpdate.MODE_MANUAL)
-                result.success(SelfUpdate.status(this))
+            "info" -> result.success(UpdateCheck.info(this))
+            "check" -> async(result) {
+                UpdateCheck.check(applicationContext)
+                UpdateCheck.info(applicationContext)
             }
-            "checkNow" -> async(result) {
-                if (!SelfUpdate.isSupported(this)) return@async SelfUpdate.status(this)
-                val latest = SelfUpdate.fetchLatest(this)
-                SelfUpdate.remember(
-                    this,
-                    latest?.takeIf { SelfUpdate.isNewer(it.version, SelfUpdate.currentVersion(this)) },
-                )
-                SelfUpdate.status(this)
+            // Beim Öffnen der App. Antwort: die Version, an die gerade
+            // erinnert wurde, sonst null.
+            "autoCheck" -> async(result) {
+                UpdateCheck.autoCheck(applicationContext, background = false)?.version
             }
-            "checkInBackground" -> {
-                SelfUpdate.checkSoon(this)
+            "setAutoCheck" -> {
+                UpdateCheck.setEnabled(applicationContext, call.arguments != false)
                 result.success(null)
             }
-            "install" -> {
-                val release = SelfUpdate.rememberedRelease(this)
-                when {
-                    release == null || !SelfUpdate.isSupported(this) -> result.success("nothing")
-                    !SelfUpdate.canInstallPackages(this) -> {
-                        openInstallPermission()
-                        result.success("needsPermission")
-                    }
-                    else -> {
-                        SelfUpdate.startDownload(this, release, interactive = true)
-                        result.success("started")
-                    }
+            "start" -> {
+                val release = UpdateCheck.cachedLatest(this)
+                val apk = release?.let { UpdateCheck.apkFor(it) }
+                if (apk == null || !UpdateCheck.canSelfInstall(this)) {
+                    result.error("start", "Für dieses Gerät gibt es gerade kein Update.", null)
+                } else {
+                    UpdateInstaller.start(applicationContext, release.version, apk)
+                    result.success(null)
                 }
             }
-            "openInstallPermission" -> result.success(openInstallPermission())
-            "requestNotifications" -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
-                    PackageManager.PERMISSION_GRANTED
-                ) {
-                    ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
-                }
+            "progress" -> result.success(UpdateInstaller.progress(applicationContext))
+            "cancel" -> {
+                UpdateInstaller.cancel(applicationContext)
                 result.success(null)
             }
+            "takeOpenRequest" -> {
+                result.success(openUpdateRequested)
+                openUpdateRequested = false
+            }
+            "openInstallSettings" -> result.success(openInstallSettings())
+            "openNotificationSettings" -> result.success(openNotificationSettings())
+            "requestNotifications" -> requestNotifications(result)
             else -> result.notImplemented()
         }
     }
 
-    private fun openInstallPermission(): Boolean {
+    private fun openInstallSettings(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         return open(
             Intent(
@@ -216,6 +243,45 @@ class MainActivity : FlutterFragmentActivity() {
                 Uri.parse("package:$packageName"),
             ),
         )
+    }
+
+    private fun openNotificationSettings(): Boolean {
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        }
+        return open(intent)
+    }
+
+    /** Fragt (ab Android 13) und antwortet erst, wenn der User entschieden hat. */
+    private fun requestNotifications(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED ||
+            notificationResult != null
+        ) {
+            result.success(null)
+            return
+        }
+        notificationResult = result
+        ActivityCompat.requestPermissions(
+            this,
+            arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            REQUEST_NOTIFICATIONS,
+        )
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_NOTIFICATIONS) return
+        notificationResult?.success(null)
+        notificationResult = null
     }
 
     // ------------------------------------------------------------ Overlay
@@ -382,5 +448,9 @@ class MainActivity : FlutterFragmentActivity() {
             compareByDescending<Map<String, Any?>> { (it["lastSeen"] as Long?) ?: 0L }
                 .thenBy { (it["label"] as String).lowercase() },
         )
+    }
+
+    private companion object {
+        const val REQUEST_NOTIFICATIONS = 7
     }
 }

@@ -114,6 +114,11 @@ jobs:
           fi
           exit "$code"
 
+      # Welche Datei zum Geraet passt, wann erinnert wird (docs/UPDATES.md).
+      - name: Update-Regeln testen (Kotlin)
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest
+
       # Gegenprobe zum Release-Build unten: Ohne Schalter bleibt
       # „Aufgaben aus anderen Apps“ drin (Debug, AAB, APK mit App-Eingang).
       - name: Mit Benachrichtigungs-Zugriff?

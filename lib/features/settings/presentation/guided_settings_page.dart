@@ -21,7 +21,7 @@ import 'change_password_tile.dart';
 import 'delete_account_tile.dart';
 import 'settings_page.dart';
 import '../../../shared/widgets/phone_features_section.dart';
-import '../../update/presentation/update_settings_section.dart';
+import '../../update/presentation/app_update_tile.dart';
 
 /// Die Einstellungen für alle anderen (Konzept, Abschnitt 4 – DAU-Prinzip).
 ///
@@ -283,7 +283,7 @@ class _GuidedSettingsPageState extends State<GuidedSettingsPage> {
             const SizedBox(height: 32),
             ..._aiSection(theme),
             const SizedBox(height: 32),
-            const UpdateSettingsSection(),
+            const AppUpdateTile(),
             const PhoneFeaturesSection(),
             ..._backupSection(theme),
             const SizedBox(height: 32),

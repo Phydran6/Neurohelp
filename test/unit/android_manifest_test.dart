@@ -150,12 +150,18 @@ void main() {
       // Datei im Release anders, findet er keine – oder die falsche.
       final release = File('.github/workflows/release.yml').readAsStringSync();
       final updater = File(
-        'android/app/src/main/kotlin/will/neurohelp/help/update/SelfUpdate.kt',
+        'android/app/src/main/kotlin/will/neurohelp/help/update/UpdateRules.kt',
       ).readAsStringSync();
 
       expect(updater, contains('APP_INPUT_SUFFIX = "mit-app-eingang"'));
       expect(release, contains(r'Neurohelp-${v}-android-mit-app-eingang.apk'));
       expect(release, contains(r'Neurohelp-${v}-android.apk'));
+      // Und die kleineren je Prozessortyp, in beiden Varianten.
+      expect(release, contains(r'Neurohelp-${v}-android.${abi}.apk'));
+      expect(
+        release,
+        contains(r'Neurohelp-${v}-android-mit-app-eingang.${abi}.apk'),
+      );
       expect(release, contains('NEUROHELP_APP_INPUT: "false"'));
 
       // Die Anleitung unter den Release-Notizen bleibt aus der App draußen.

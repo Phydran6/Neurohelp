@@ -1,73 +1,152 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/config/app_version.dart';
 import '../../../core/logging/app_logger.dart';
 import '../domain/app_updater.dart';
-import '../domain/update_status.dart';
 
-/// Selbst-Update der GitHub-APK. Die Arbeit macht nativer Code
-/// (`android/.../update/`), weil sie auch ohne laufendes Flutter
-/// weitergehen muss – bei geschlossener App, nach einem Neustart.
+/// App-Update aus dem GitHub-Release.
+///
+/// Die Arbeit macht nativer Code (`android/.../update/`), weil sie auch ohne
+/// laufendes Flutter weitergehen muss – die tägliche Prüfung bei
+/// geschlossener App, der Download, die Installation.
 class AndroidGithubUpdater implements AppUpdater {
-  const AndroidGithubUpdater();
+  AndroidGithubUpdater() {
+    _channel.setMethodCallHandler(_onCall);
+  }
 
   static const _channel = MethodChannel('neurohelp/update');
 
-  @override
-  Future<UpdateStatus> status() => _status('status');
+  /// So oft wird nachgesehen, solange etwas läuft. Der Download meldet
+  /// seinen Fortschritt nicht von selbst.
+  static const _pollInterval = Duration(milliseconds: 800);
+
+  final _available = ValueNotifier<AppRelease?>(null);
+  final _install = ValueNotifier<InstallStatus>(InstallStatus.idle);
+  Timer? _poll;
 
   @override
-  Future<UpdateStatus> check() => _status('checkNow');
+  VoidCallback? onOpenRequest;
 
   @override
-  Future<void> configure(UpdateMode mode) =>
-      _call('configure', {'mode': mode.name});
+  bool get isAvailable => true;
 
   @override
-  Future<void> checkInBackground() => _call('checkInBackground');
+  ValueListenable<AppRelease?> get available => _available;
 
   @override
-  Future<UpdateStart> install() async {
+  ValueListenable<InstallStatus> get install => _install;
+
+  Future<void> _onCall(MethodCall call) async {
+    switch (call.method) {
+      case 'install':
+        final map = call.arguments;
+        if (map is Map) _apply(InstallStatus.fromMap(map));
+      case 'open':
+        onOpenRequest?.call();
+    }
+  }
+
+  void _apply(InstallStatus status) {
+    _install.value = status;
+    if (status.isActive) {
+      _poll ??= Timer.periodic(
+        _pollInterval,
+        (_) => unawaited(refreshInstall()),
+      );
+    } else {
+      _poll?.cancel();
+      _poll = null;
+    }
+  }
+
+  @override
+  Future<bool> takeOpenRequest() async =>
+      await _call<bool>('takeOpenRequest') ?? false;
+
+  @override
+  Future<UpdateInfo> info() async =>
+      _read(await _call<Map<Object?, Object?>>('info') ?? const {});
+
+  @override
+  Future<UpdateInfo> check() async {
     try {
-      final result = await _channel.invokeMethod<String>('install');
-      return switch (result) {
-        'started' => UpdateStart.started,
-        'needsPermission' => UpdateStart.needsPermission,
-        _ => UpdateStart.nothing,
-      };
+      final map = await _channel.invokeMethod<Map<Object?, Object?>>('check');
+      return _read(map ?? const {});
+    } on PlatformException catch (error, stackTrace) {
+      _log('Prüfung fehlgeschlagen', error, stackTrace);
+      throw UpdateException(
+        error.message ?? 'Das Nachsehen hat nicht geklappt.',
+      );
+    }
+  }
+
+  @override
+  Future<String?> autoCheck() async {
+    final version = await _call<String>('autoCheck');
+    await info();
+    return version;
+  }
+
+  @override
+  Future<void> setAutoCheck({required bool enabled}) =>
+      _call<void>('setAutoCheck', enabled);
+
+  @override
+  Future<void> start() async {
+    if (_install.value.isBusy) return;
+    try {
+      await _channel.invokeMethod<void>('start');
     } on PlatformException catch (error, stackTrace) {
       _log('Update ließ sich nicht starten', error, stackTrace);
-      return UpdateStart.nothing;
+      _apply(InstallStatus(InstallState.failed, message: error.message));
+      return;
     }
+    await refreshInstall();
   }
 
   @override
-  Future<void> openInstallPermission() => _call('openInstallPermission');
-
-  @override
-  Future<void> requestNotifications() => _call('requestNotifications');
-
-  Future<UpdateStatus> _status(String method) async {
-    try {
-      final map = await _channel.invokeMapMethod<Object?, Object?>(method);
-      return map == null ? UpdateStatus.unsupported : UpdateStatus.fromMap(map);
-    } on PlatformException catch (error, stackTrace) {
-      // Kein Netz o.ä. – dann eben der gespeicherte Stand.
-      _log('Update-Prüfung fehlgeschlagen', error, stackTrace);
-      if (method != 'status') return _status('status');
-      return UpdateStatus.unsupported;
-    } on MissingPluginException {
-      return UpdateStatus.unsupported;
-    }
+  Future<void> cancel() async {
+    await _call<void>('cancel');
+    await refreshInstall();
   }
 
-  Future<void> _call(String method, [Map<String, Object?>? args]) async {
+  @override
+  Future<void> refreshInstall() async {
+    final map = await _call<Map<Object?, Object?>>('progress');
+    if (map != null) _apply(InstallStatus.fromMap(map));
+  }
+
+  @override
+  Future<void> openInstallSettings() => _call<void>('openInstallSettings');
+
+  @override
+  Future<void> openNotificationSettings() =>
+      _call<void>('openNotificationSettings');
+
+  @override
+  Future<void> requestNotifications() => _call<void>('requestNotifications');
+
+  /// Liest den Stand und hält [available] auf dem Laufenden.
+  UpdateInfo _read(Map<Object?, Object?> map) {
+    final info = parseUpdateInfo(map);
+    _available.value = info.isNewer ? info.latest : null;
+    return info;
+  }
+
+  /// Ruft den nativen Teil. Ein Fehler steht danach im Protokoll und das
+  /// Ergebnis ist `null` – die App läuft auch ohne Updates.
+  Future<T?> _call<T>(String method, [Object? arguments]) async {
     try {
-      await _channel.invokeMethod<void>(method, args);
+      return await _channel.invokeMethod<T>(method, arguments);
     } on PlatformException catch (error, stackTrace) {
-      _log('Update: $method fehlgeschlagen', error, stackTrace);
-    } on MissingPluginException {
-      // Älterer nativer Teil – nichts zu tun.
+      _log('$method fehlgeschlagen', error, stackTrace);
+    } on MissingPluginException catch (error, stackTrace) {
+      _log('$method fehlt im nativen Teil', error, stackTrace);
     }
+    return null;
   }
 
   static void _log(String message, Object error, StackTrace stackTrace) =>
@@ -77,4 +156,36 @@ class AndroidGithubUpdater implements AppUpdater {
         error: error,
         stackTrace: stackTrace,
       );
+}
+
+/// Übersetzt die Antwort des nativen Teils (`UpdateCheck.info`).
+@visibleForTesting
+UpdateInfo parseUpdateInfo(Map<Object?, Object?> map) {
+  final lastCheck = map['lastCheck'];
+  final raw = map['latest'];
+  AppRelease? latest;
+  if (raw is Map) {
+    final size = raw['size'];
+    latest = AppRelease(
+      version: '${raw['version'] ?? ''}',
+      pageUrl: '${raw['page'] ?? ''}',
+      notes: readableNotes('${raw['notes'] ?? ''}'),
+      published: DateTime.tryParse('${raw['published'] ?? ''}')?.toLocal(),
+      sizeBytes: size is int && size > 0 ? size : null,
+    );
+  }
+  return UpdateInfo(
+    source: map['fromPlay'] == true
+        ? UpdateSource.playStore
+        : UpdateSource.github,
+    installed: AppVersion.label,
+    latest: latest,
+    isNewer: latest != null && map['newer'] == true,
+    lastCheck: lastCheck is int
+        ? DateTime.fromMillisecondsSinceEpoch(lastCheck)
+        : null,
+    canSelfInstall: map['selfInstall'] == true,
+    installAllowed: map['installAllowed'] == true,
+    notificationsAllowed: map['notificationsAllowed'] != false,
+  );
 }

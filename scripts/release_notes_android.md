@@ -7,6 +7,7 @@
 |:--|:--|
 | `Neurohelp-…-android.apk` | **Die meisten.** Alles außer „Aufgaben aus anderen Apps“. Lässt sich ganz normal installieren |
 | `Neurohelp-…-android-mit-app-eingang.apk` | Wer Mails und Nachrichten anderer Apps als Aufgaben übernehmen will. Braucht bei der Installation einen Zusatzschritt, siehe unten |
+| `….arm64-v8a.apk`, `….armeabi-v7a.apk`, `….x86_64.apk` | Kleinere Dateien je Prozessortyp. Die holt sich die App beim Update selbst |
 | `Neurohelp-…-android-playstore.aab` | Nur zum Hochladen in die Play Console, nicht zum Installieren |
 
 Beide APKs lassen sich übereinander installieren, deine Einträge bleiben

@@ -1,5 +1,4 @@
 import '../ai/ai_client.dart';
-import '../update/update_mode.dart';
 import '../companion/companion_style.dart';
 
 /// Wie die App beim Start entsperrt wird (Konzept, Abschnitt 13).
@@ -58,7 +57,7 @@ class AppSettings {
     this.autoBackup = true,
     this.lastBackupAt,
     this.restoreOffered = false,
-    this.updateMode = UpdateMode.auto,
+    this.updateCheck = true,
     this.aiAccessHint = true,
   });
 
@@ -104,12 +103,9 @@ class AppSettings {
   /// wurde. Die Frage kommt genau einmal.
   final bool restoreOffered;
 
-  /// Wie neue Versionen ankommen – nur in der Android-APK von GitHub
-  /// wählbar (docs/UPDATES.md).
-  ///
-  /// Standard ist „automatisch": Der geführte Weg ist der, bei dem man
-  /// nichts entscheiden muss (Konzept, Abschnitt 4 – DAU-Prinzip).
-  final UpdateMode updateMode;
+  /// Ob die App einmal am Tag nach einer neuen Version sieht
+  /// (docs/UPDATES.md).
+  final bool updateCheck;
 
   /// Ob die App anbietet, einen eigenen KI-Zugang einzurichten, wenn die KI
   /// nicht antwortet.
@@ -137,7 +133,7 @@ class AppSettings {
     bool? autoBackup,
     DateTime? lastBackupAt,
     bool? restoreOffered,
-    UpdateMode? updateMode,
+    bool? updateCheck,
     bool? aiAccessHint,
   }) {
     return AppSettings(
@@ -152,7 +148,7 @@ class AppSettings {
       autoBackup: autoBackup ?? this.autoBackup,
       lastBackupAt: lastBackupAt ?? this.lastBackupAt,
       restoreOffered: restoreOffered ?? this.restoreOffered,
-      updateMode: updateMode ?? this.updateMode,
+      updateCheck: updateCheck ?? this.updateCheck,
       aiAccessHint: aiAccessHint ?? this.aiAccessHint,
     );
   }
@@ -171,7 +167,7 @@ class AppSettings {
       other.autoBackup == autoBackup &&
       other.lastBackupAt == lastBackupAt &&
       other.restoreOffered == restoreOffered &&
-      other.updateMode == updateMode &&
+      other.updateCheck == updateCheck &&
       other.aiAccessHint == aiAccessHint;
 
   @override
@@ -187,7 +183,7 @@ class AppSettings {
     autoBackup,
     lastBackupAt,
     restoreOffered,
-    updateMode,
+    updateCheck,
     aiAccessHint,
   );
 }

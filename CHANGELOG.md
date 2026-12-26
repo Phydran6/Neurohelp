@@ -7,6 +7,21 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/lang/de/).
 
 ## [Unreleased]
 
+### Changed
+
+- **App-Update hat jetzt eine eigene Seite** (Einstellungen → App-Update).
+  Du siehst installierte und neueste Version, was neu ist, und spielst das
+  Update mit einem Knopf ein: mit Fortschritt, Abbrechen und „Erneut
+  versuchen“. Es läuft weiter, auch wenn du die App zumachst
+- **Neurohelp installiert nichts mehr von selbst.** Die drei Modi
+  (automatisch, nur Bescheid sagen, aus) sind weg. Stattdessen prüft die App
+  einmal am Tag und erinnert dich einmal täglich per Benachrichtigung, bis
+  das Update installiert ist, bei geschlossener App nur zwischen 8 und
+  21 Uhr. Tippen führt direkt zum Update. Ein Schalter stellt das ab. Hattest
+  du Updates ausgeschaltet, bleibt es aus
+- **Updates sind deutlich kleiner** (Android). Geladen wird nur noch die
+  Datei für den Prozessor deines Geräts
+
 ## [0.8.1] - 2026-12-25
 
 ### Changed

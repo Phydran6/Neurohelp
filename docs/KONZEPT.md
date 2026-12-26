@@ -517,6 +517,9 @@ falsch auffällt, ist schlimmer als gar keiner.
 
 ## 21. Offene Punkte
 
+Die laufende Arbeitsliste mit Fragen und nächsten Schritten steht in
+[OFFENE-PUNKTE.md](OFFENE-PUNKTE.md).
+
 ### Vorgezogen – nicht mehr im Feinschliff-Block
 - [ ] **Datenschutzkonzept (DSGVO)**. Grund: Es nutzt bereits jemand außerhalb des engeren Freundeskreises die App. Damit läuft fremdes Material – oft Arzt- und Kassenthemen – über deine Infrastruktur. Muss angefasst werden, bevor der Nutzerkreis weiter wächst.
 
@@ -564,4 +567,5 @@ falsch auffällt, ist schlimmer als gar keiner.
 ---
 
 *Die OpenRouter-Anbindung ist gebaut – Stand und Details in [KI-ZUGANG.md](KI-ZUGANG.md).
-Nächster Schritt: das vorgezogene Datenschutzkonzept aus Abschnitt 21.*
+Nächster Schritt: das vorgezogene Datenschutzkonzept, siehe
+[OFFENE-PUNKTE.md](OFFENE-PUNKTE.md).*

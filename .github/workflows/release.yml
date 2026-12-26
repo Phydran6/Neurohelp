@@ -74,7 +74,7 @@ jobs:
           bash scripts/extract_changelog.sh "${{ steps.v.outputs.version }}" > RELEASE_NOTES.md
           # Welche Android-Datei, und was tun, wenn Play Protect sperrt. Steht
           # hinter einer Marke: Die App zeigt beim Update nur den Teil davor
-          # (SelfUpdate.kt), die Anleitung braucht dort niemand.
+          # (UpdateRules.kt), die Anleitung braucht dort niemand.
           printf '\n' >> RELEASE_NOTES.md
           cat scripts/release_notes_android.md >> RELEASE_NOTES.md
 
@@ -158,8 +158,12 @@ jobs:
       # Die Standard-APK kommt ohne "Aufgaben aus anderen Apps": Den
       # Benachrichtigungs-Zugriff dafuer sperrt Play Protect bei jeder
       # Installation aus dem Browser (docs/APP-EINGANG.md). Wer das Feature
-      # will, nimmt die zweite APK. Die Namen muessen zu SelfUpdate.kt passen,
+      # will, nimmt die zweite APK. Die Namen muessen zu UpdateRules.kt passen,
       # der Updater laedt immer dieselbe Variante nach.
+      #
+      # Jede Variante gibt es zweimal gebaut: einmal fuer alle Geraete (zum
+      # Installieren von Hand) und einmal je Prozessortyp. Die sind etwa ein
+      # Drittel so gross, und die laedt das App-Update.
       - name: APK bauen (Standard)
         env:
           OPENROUTER_SHARED_KEY: ${{ secrets.OPENROUTER_SHARED_KEY }}
@@ -183,6 +187,19 @@ jobs:
           # der nicht veraltet.
           cp build/app/outputs/flutter-apk/app-release.apk "release/Neurohelp-android.apk"
 
+          flutter build apk --release --split-per-abi \
+            --build-name="${{ needs.prepare.outputs.version }}" \
+            --build-number="${{ needs.prepare.outputs.build_number }}" \
+            --dart-define=FLAVOR=prod \
+            --dart-define=OPENROUTER_SHARED_KEY="$OPENROUTER_SHARED_KEY" \
+            --dart-define=APP_VERSION="${{ needs.prepare.outputs.version }}" \
+            --dart-define=APP_BUILD_NUMBER="${{ needs.prepare.outputs.build_number }}"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            apk="build/app/outputs/flutter-apk/app-${abi}-release.apk"
+            bash tool/ci/check_app_input.sh without "$apk"
+            cp "$apk" "release/Neurohelp-${v}-android.${abi}.apk"
+          done
+
       - name: APK bauen (mit App-Eingang)
         env:
           OPENROUTER_SHARED_KEY: ${{ secrets.OPENROUTER_SHARED_KEY }}
@@ -202,6 +219,24 @@ jobs:
              "release/Neurohelp-${v}-android-mit-app-eingang.apk"
           cp build/app/outputs/flutter-apk/app-release.apk \
              "release/Neurohelp-android-mit-app-eingang.apk"
+
+          flutter build apk --release --split-per-abi \
+            --build-name="${{ needs.prepare.outputs.version }}" \
+            --build-number="${{ needs.prepare.outputs.build_number }}" \
+            --dart-define=FLAVOR=prod \
+            --dart-define=OPENROUTER_SHARED_KEY="$OPENROUTER_SHARED_KEY" \
+            --dart-define=APP_VERSION="${{ needs.prepare.outputs.version }}" \
+            --dart-define=APP_BUILD_NUMBER="${{ needs.prepare.outputs.build_number }}"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            apk="build/app/outputs/flutter-apk/app-${abi}-release.apk"
+            bash tool/ci/check_app_input.sh with "$apk"
+            cp "$apk" "release/Neurohelp-${v}-android-mit-app-eingang.${abi}.apk"
+          done
+
+      - name: Überall derselbe Versionscode?
+        run: |
+          bash tool/ci/check_version_code.sh \
+            "${{ needs.prepare.outputs.build_number }}" release/*.apk
           ls -lh release
 
       - uses: actions/upload-artifact@v7

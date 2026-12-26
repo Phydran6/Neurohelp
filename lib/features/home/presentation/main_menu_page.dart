@@ -9,7 +9,6 @@ import '../../calls/presentation/call_start_page.dart';
 import '../../history/presentation/history_page.dart';
 import '../../messages/presentation/message_start_page.dart';
 import '../../tasks/presentation/task_start_page.dart';
-import '../../update/presentation/update_banner.dart';
 
 /// Ein Eintrag im Hauptmenü.
 class MenuEntry {
@@ -88,9 +87,6 @@ class MainMenuPage extends StatelessWidget {
                 ),
               ),
             ),
-            // Neue Version da? Ein ruhiger Hinweis ganz unten, den man
-            // übersehen darf.
-            const UpdateBanner(),
           ],
         ),
       ),

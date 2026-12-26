@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
 import '../ai/ai_client.dart';
-import '../update/update_mode.dart';
 import '../companion/companion_style.dart';
 import 'app_settings.dart';
 import 'settings_repository.dart';
@@ -78,8 +77,8 @@ class SettingsController extends ChangeNotifier implements SettingsRepository {
       _apply(_inner.setRestoreOffered(offered: offered));
 
   @override
-  Future<AppSettings> setUpdateMode(UpdateMode mode) =>
-      _apply(_inner.setUpdateMode(mode));
+  Future<AppSettings> setUpdateCheck({required bool enabled}) =>
+      _apply(_inner.setUpdateCheck(enabled: enabled));
 
   @override
   Future<AppSettings> setAiAccessHint({required bool enabled}) =>

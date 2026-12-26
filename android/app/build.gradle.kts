@@ -101,6 +101,21 @@ androidComponents {
     }
 }
 
+// Mit --split-per-abi gibt Flutter jeder Teil-APK einen eigenen Versionscode.
+// Android liesse dann den Wechsel zurueck zur APK fuer alle Geraete nicht zu
+// (tool/ci/check_version_code.sh). Flutter setzt ihn ueber die alte
+// Variant-API, die neue kommt dagegen nicht an. Deshalb hier derselbe Weg:
+// Das Flutter-Plugin hat sich oben zuerst eingetragen, dieser Block laeuft
+// danach. In afterEvaluate waere es zu spaet, dann ist der Wert schon fest.
+@Suppress("DEPRECATION")
+(extensions.getByName("android") as com.android.build.gradle.AbstractAppExtension)
+    .applicationVariants.all {
+        outputs.all {
+            (this as com.android.build.gradle.api.ApkVariantOutput).versionCodeOverride =
+                flutter.versionCode
+        }
+    }
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
@@ -113,9 +128,14 @@ flutter {
 
 dependencies {
     // Hintergrundarbeit, die auch bei geschlossener App und nach einem
-    // Neustart weiterlaeuft: Update-Pruefung und -Installation.
+    // Neustart weiterlaeuft: die taegliche Update-Pruefung.
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     // Benachrichtigungen und MessagingStyle (Nachrichten aus WhatsApp & Co.
     // lesen). Kommt ohnehin ueber Flutter mit, hier ausdruecklich.
     implementation("androidx.core:core-ktx:1.13.1")
+
+    // Nur die Update-Regeln (UpdateRulesTest). org.json ist im android.jar
+    // fuer Unit-Tests bloss eine Attrappe, deshalb das echte.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
 }

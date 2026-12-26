@@ -17,7 +17,7 @@
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
 
 # WorkManager: Worker und InputMerger entstehen per Reflexion aus ihrem
-# Klassennamen (UpdateWorker, InstallWorker).
+# Klassennamen (UpdateWorker).
 -keep class * extends androidx.work.ListenableWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }

@@ -70,6 +70,9 @@ Kopie. Zum Weiterarbeiten in die neue Sitzung hochladen lassen.
 
 ## 4. Auf einem echten Handy testen
 
+- [ ] **App-Update** (neu gebaut, bisher nur mit automatischen Tests geprüft):
+      laden, App währenddessen schließen, Rückfrage von Android, Erinnerung
+      antippen, Meldung nach dem Update ([UPDATES.md](UPDATES.md))
 - [ ] Claude mit eigenem API-Schlüssel
 - [ ] Eigener KI-Zugang ohne Internet: Die App sagt Bescheid, und es geht ohne KI
       weiter

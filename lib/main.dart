@@ -74,9 +74,6 @@ Future<void> main() async {
   runApp(AppScope(services: services, child: const NeurohelpApp()));
   AppLogger.info('Erstes Bild angefordert', scope: 'start');
 
-  // Nach dem ersten Bild, nicht davor: Updates sind nie so eilig, dass der
-  // Start darauf warten müsste.
-  unawaited(_startUpdates(services));
   unawaited(services.files.clearLeftovers());
 }
 
@@ -160,7 +157,7 @@ Future<AppServices> _openServices() async {
     customAi: customAi,
     aiHandoff: aiHandoff,
     updater: Platform.isAndroid
-        ? const AndroidGithubUpdater()
+        ? AndroidGithubUpdater()
         : (Platform.isIOS ? AppStoreUpdater() : const NoAppUpdater()),
     companion: Platform.isAndroid
         ? const AndroidOverlayCompanion()
@@ -183,23 +180,15 @@ Future<AppServices> _openServices() async {
   // KI-Client und Sperre den gespeicherten Stand.
   AppLogger.info('Einstellungen werden gelesen', scope: 'start');
   await services.settings.load();
-  return services;
-}
 
-/// Plant die Update-Prüfung mit dem gespeicherten Modus und schaut einmal
-/// sofort nach. Fehler bleiben still – die App läuft auch ohne Updates.
-Future<void> _startUpdates(AppServices services) async {
-  try {
-    await services.updater.configure(services.settings.current.updateMode);
-    await services.updater.checkInBackground();
-  } on Exception catch (error, stackTrace) {
-    AppLogger.error(
-      'Update-Prüfung ließ sich nicht planen',
-      scope: 'update',
-      error: error,
-      stackTrace: stackTrace,
-    );
-  }
+  // Plant die tägliche Update-Prüfung. Der Rest passiert auf der Startseite
+  // (UpdateWatch). Ohne `await`: Darauf muss der Start nicht warten.
+  unawaited(
+    services.updater.setAutoCheck(
+      enabled: services.settings.current.updateCheck,
+    ),
+  );
+  return services;
 }
 
 /// Stellt die KI-Schicht mit ihren Stufen zusammen (Konzept, Abschnitt 17a).

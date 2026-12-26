@@ -9,9 +9,10 @@
 
     <!--
         Ab Android 13 Pflicht fuer jede Benachrichtigung. Neurohelp schickt
-        nur zwei Arten, beide selten: "Update ist da" und "Update ist
-        installiert" (docs/UPDATES.md). Gefragt wird erst, wenn der User
-        Updates einstellt - nicht beim ersten Start.
+        sie nur rund ums App-Update: "Update ist da" (einmal am Tag, bis es
+        installiert ist) und den Ausgang eines angetippten Updates
+        (docs/UPDATES.md). Gefragt wird erst, wenn der User ein Update
+        startet oder die Pruefung einschaltet - nicht beim ersten Start.
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 

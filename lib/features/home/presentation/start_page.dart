@@ -6,6 +6,8 @@ import '../../../shared/widgets/big_action_button.dart';
 import '../../help/presentation/help_page.dart';
 import '../../history/presentation/history_page.dart';
 import '../../settings/presentation/settings_page.dart';
+import '../../update/domain/app_updater.dart';
+import '../../update/presentation/app_update_tile.dart';
 import '../domain/greetings.dart';
 import 'main_menu_page.dart';
 
@@ -70,7 +72,15 @@ class StartPage extends StatelessWidget {
                       ),
                       IconButton(
                         key: const Key('start_settings'),
-                        icon: const Icon(Icons.settings_outlined),
+                        icon: ValueListenableBuilder<AppRelease?>(
+                          valueListenable: AppScope.of(
+                            context,
+                          ).updater.available,
+                          builder: (context, update, _) => UpdateDot(
+                            visible: update != null,
+                            child: const Icon(Icons.settings_outlined),
+                          ),
+                        ),
                         tooltip: 'Einstellungen',
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(

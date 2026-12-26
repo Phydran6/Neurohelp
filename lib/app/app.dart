@@ -12,6 +12,7 @@ import '../features/backup/presentation/restore_gate_page.dart';
 import '../features/home/presentation/start_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/security/presentation/lock_gate.dart';
+import '../features/update/presentation/update_watch.dart';
 
 /// Die Sprachpakete, die Flutter selbst mitbringt.
 ///
@@ -165,7 +166,7 @@ class _EntryState extends State<_Entry> {
           }
         }
 
-        return const StartPage();
+        return const UpdateWatch(child: StartPage());
       },
     );
   }

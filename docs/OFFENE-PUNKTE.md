@@ -6,8 +6,8 @@ Arbeitsliste, damit eine neue Sitzung ohne Vorwissen weitermachen kann. Was die
 App werden soll, steht im [Konzept](KONZEPT.md). Erledigtes hier abhaken oder
 löschen.
 
-> Dieses Repository ist öffentlich. Privatanschrift, Verträge, Zugangsdaten und
-> der ausführliche Entwurf des Datenschutzkonzepts gehören nicht hierher.
+> Dieses Repository ist öffentlich. Privatanschrift, Verträge und Zugangsdaten
+> gehören nicht hierher.
 
 ---
 
@@ -32,8 +32,8 @@ Diese Antworten braucht die Arbeit am Datenschutz (Abschnitt 2).
 
 ## 2. Datenschutz
 
-Vom ausführlichen Entwurf des Datenschutzkonzepts hat der Betreiber eine private
-Kopie. Zum Weiterarbeiten in die neue Sitzung hochladen lassen.
+Grundlage ist der Entwurf in [DATENSCHUTZKONZEPT.md](DATENSCHUTZKONZEPT.md). Dort
+stehen auch die Begründungen und ein Textvorschlag für die Zustimmung zur KI.
 
 - [ ] **Zustimmung zur KI genauer machen** (nächster Schritt, braucht Anbieter und
       Mindestalter). Im Onboarding (`OnboardingStep.aiChoice` in

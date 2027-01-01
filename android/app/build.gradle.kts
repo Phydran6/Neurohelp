@@ -132,7 +132,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     // Benachrichtigungen und MessagingStyle (Nachrichten aus WhatsApp & Co.
     // lesen). Kommt ohnehin ueber Flutter mit, hier ausdruecklich.
-    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.core:core-ktx:1.20.0")
 
     // Nur die Update-Regeln (UpdateRulesTest). org.json ist im android.jar
     // fuer Unit-Tests bloss eine Attrappe, deshalb das echte.
